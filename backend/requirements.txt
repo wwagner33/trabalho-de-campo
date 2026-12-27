@@ -1,0 +1,7 @@
+# Dependências do serviço Python (instaladas pela Vercel a partir deste arquivo).
+# As bibliotecas científicas já entram na Fase 0 para medir a partida a frio real (plano, seção 8.4).
+fastapi==0.169.0
+numpy==2.4.1
+pandas==3.1.2
+scipy==1.18.1
+matplotlib==3.11.2

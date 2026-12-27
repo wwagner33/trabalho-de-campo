@@ -1,0 +1,155 @@
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+
+// PNG 1×1 válido, usado como "foto" de teste.
+const PNG_1X1 = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+async function abrirColetaComServiceWorker(page: Page) {
+  await page.goto("/coleta");
+  await expect(page.getByRole("heading", { name: "Teste do aparelho" })).toBeVisible();
+  // Espera o service worker terminar de guardar os arquivos (instalação concluída e ativo).
+  await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    if (!reg.active) throw new Error("service worker sem ativação");
+  });
+}
+
+function cartao(page: Page, titulo: string) {
+  return page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: new RegExp(titulo) }) });
+}
+
+async function ficarSemInternet(context: BrowserContext, page: Page) {
+  await context.setOffline(true);
+  await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+}
+
+test("a página inicial mostra que o serviço de dados está funcionando", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Pesquisas de campo/ })).toBeVisible();
+  await expect(page.getByText(/Serviço de dados funcionando/)).toBeVisible();
+});
+
+test("a API responde pelo mesmo endereço, sob /api/v1", async ({ request }) => {
+  const r = await request.get("/api/v1/saude");
+  expect(r.ok()).toBeTruthy();
+  expect((await r.json()).situacao).toBe("ok");
+});
+
+test("a coleta abre sem internet depois da primeira visita", async ({ page, context }) => {
+  await abrirColetaComServiceWorker(page);
+  await ficarSemInternet(context, page);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Teste do aparelho" })).toBeVisible();
+  await expect(page.getByText("○ Sem internet")).toBeVisible();
+  await expect(cartao(page, "Abre sem internet")).toContainText("Concluído");
+  await expect(cartao(page, "Abre sem internet")).toContainText("Aberto sem internet");
+});
+
+test("outra página, sem internet, mostra o aviso e o caminho para a coleta", async ({ page, context }) => {
+  await abrirColetaComServiceWorker(page);
+  await ficarSemInternet(context, page);
+  await page.goto("/pagina-que-nao-foi-guardada");
+  await expect(page.getByRole("heading", { name: "Você está sem internet" })).toBeVisible();
+});
+
+test("guarda e confere 100 formulários sem internet", async ({ page, context }) => {
+  await abrirColetaComServiceWorker(page);
+  await ficarSemInternet(context, page);
+  await page.getByRole("button", { name: "Guardar 100 formulários" }).click();
+  await expect(cartao(page, "Guarda 100 formulários")).toContainText("100 formulários gravados e conferidos");
+});
+
+test("guarda 10 fotos e mostra as miniaturas", async ({ page }) => {
+  await abrirColetaComServiceWorker(page);
+  const arquivos = Array.from({ length: 10 }, (_, i) => ({ name: `foto-${i + 1}.png`, mimeType: "image/png", buffer: PNG_1X1 }));
+  await page.locator('input[type="file"][multiple]').setInputFiles(arquivos);
+  await expect(cartao(page, "Guarda 10 fotos")).toContainText("10 de 10 fotos guardadas");
+  await expect(cartao(page, "Guarda 10 fotos")).toContainText("Concluído");
+  await expect(page.getByRole("img", { name: /Foto de teste/ })).toHaveCount(10);
+});
+
+test("obtém a localização sem internet", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: -3.7319, longitude: -38.5267, accuracy: 8 });
+  await abrirColetaComServiceWorker(page);
+  await ficarSemInternet(context, page);
+  await page.getByRole("button", { name: "Obter localização" }).click();
+  await expect(cartao(page, "Localização sem internet")).toContainText("Obtida sem internet");
+  await expect(cartao(page, "Localização sem internet")).toContainText("precisão de 8 m");
+});
+
+test("protege com PIN e desbloqueia sem internet", async ({ page, context }) => {
+  await abrirColetaComServiceWorker(page);
+  await page.getByRole("button", { name: "Proteger o aplicativo" }).first().click();
+  await page.getByLabel("PIN", { exact: true }).fill("135790");
+  await page.getByLabel("Repita o PIN").fill("135790");
+  await page.getByRole("button", { name: "Salvar PIN" }).click();
+  const agoraNao = page.getByRole("button", { name: "Agora não" });
+  if (await agoraNao.isVisible().catch(() => false)) await agoraNao.click();
+  await expect(page.getByText("Proteção ativada com PIN.")).toBeVisible();
+
+  await ficarSemInternet(context, page);
+  await page.getByRole("button", { name: "Bloquear agora" }).click();
+  await page.getByRole("button", { name: "Desbloquear", exact: true }).click();
+  await expect(page.getByText("Digite os 6 números do PIN.")).toBeVisible();
+  await page.getByLabel(/Digite o PIN/).fill("000000");
+  await page.getByRole("button", { name: "Desbloquear", exact: true }).click();
+  await expect(page.getByText(/PIN incorreto\. Restam 4 tentativas/)).toBeVisible();
+  await page.getByLabel(/Digite o PIN/).fill("135790");
+  await page.getByRole("button", { name: "Desbloquear", exact: true }).click();
+  await expect(cartao(page, "Desbloqueio sem internet")).toContainText("Desbloqueado com PIN, sem internet");
+});
+
+test("desbloqueia com biometria (autenticador virtual) sem internet", async ({ page, context }) => {
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true },
+  });
+  await abrirColetaComServiceWorker(page);
+  await page.getByRole("button", { name: "Proteger o aplicativo" }).first().click();
+  await page.getByLabel("PIN", { exact: true }).fill("246802");
+  await page.getByLabel("Repita o PIN").fill("246802");
+  await page.getByRole("button", { name: "Salvar PIN" }).click();
+  await page.getByRole("button", { name: "Sim, usar digital ou rosto" }).click();
+  await expect(page.getByText("Proteção ativada com PIN e digital ou rosto.")).toBeVisible();
+
+  await ficarSemInternet(context, page);
+  await page.getByRole("button", { name: "Bloquear agora" }).click();
+  await page.getByRole("button", { name: "Desbloquear com digital ou rosto" }).click();
+  await expect(cartao(page, "Desbloqueio sem internet")).toContainText("Desbloqueado com digital ou rosto, sem internet");
+});
+
+test("confere os dados depois de 'reiniciar' (recarregar sem internet)", async ({ page, context }) => {
+  await abrirColetaComServiceWorker(page);
+  await page.getByRole("button", { name: "Guardar 100 formulários" }).click();
+  await expect(cartao(page, "Guarda 100 formulários")).toContainText("Concluído");
+  await page.getByRole("button", { name: "Marcar antes de reiniciar" }).click();
+  await ficarSemInternet(context, page);
+  await page.reload();
+  await page.getByRole("button", { name: "Já reiniciei: conferir" }).click();
+  await expect(cartao(page, "Dados após reiniciar")).toContainText("continuam guardados 100 formulários");
+});
+
+test("verifica o armazenamento e compartilha o resultado", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await abrirColetaComServiceWorker(page);
+  await page.getByRole("button", { name: "Verificar armazenamento" }).click();
+  await expect(cartao(page, "Armazenamento protegido")).toContainText("Em uso:");
+  await page.evaluate(() => Object.defineProperty(navigator, "share", { value: undefined, configurable: true }));
+  await page.getByRole("button", { name: "Compartilhar resultado" }).click();
+  await expect(page.getByText("Resultado copiado.")).toBeVisible();
+  const texto = await page.evaluate(() => navigator.clipboard.readText());
+  expect(texto).toContain("Teste do aparelho — Plataforma Trabalho de Campo (Fase 0)");
+  expect(texto).toContain("8. Armazenamento protegido:");
+});
+
+test("o tamanho da letra pode ser aumentado e é lembrado", async ({ page }) => {
+  await page.goto("/coleta");
+  await page.getByRole("button", { name: "Aumentar letra" }).first().click();
+  await expect(page.locator("html")).toHaveAttribute("data-letra", "maior");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-letra", "maior");
+});

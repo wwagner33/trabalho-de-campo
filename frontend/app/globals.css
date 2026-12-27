@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Identidade visual derivada do site do CCTERRA (plano, seção 7). */
+@theme {
+  --font-sans: "Montserrat Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-texto: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --color-terra-600: #bf3b0c;
+  --color-terra-700: #872f12;
+  --color-terra-900: #62210b;
+  --color-sol: #fcb603;
+  --color-laranja: #f48331;
+  --color-creme: #fff8f1;
+  --color-verde: #47a545;
+  --color-verde-texto: #2e6b2c;
+  --color-ambar-texto: #7a4a00;
+  --color-borda: #8f5b48;
+  --radius-cartao: 1rem;
+}
+
+/* Controle de tamanho da letra (A−, A, A+), herdado do site do projeto. */
+html { font-size: 100%; }
+html[data-letra="menor"] { font-size: 90%; }
+html[data-letra="maior"] { font-size: 118%; }
+
+body {
+  background: var(--color-creme);
+  color: var(--color-terra-900);
+  font-family: var(--font-texto);
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, button, .rotulo { font-family: var(--font-sans); }
+
+:focus-visible {
+  outline: 3px solid var(--color-terra-600);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,1 @@
+-- Dados iniciais do ambiente local (vazio na Fase 0).
