@@ -9,6 +9,7 @@ Complementa a seção 8.1 do plano. Atualizar a cada fase.
 | Tabelas do esquema `public` fechadas aos papéis públicos do Supabase (`anon`, `authenticated`), inclusive as criadas no futuro (privilégios padrão revogados) | `supabase/migrations/20261227120000_fase0_inicial.sql` |
 | Segurança em nível de linha ligada, sem políticas: a chave pública não lê nem grava | mesma migração; aviso "RLS Enabled No Policy" do Supabase é **intencional** |
 | Cadastro público desligado no Supabase local | `supabase/config.jsonc` (`enable_signup: false`) |
+| Respostas da API nunca guardadas pelo service worker (regra `NetworkOnly` para `/api/`) | `frontend/app/sw.ts` |
 | Cabeçalhos de segurança (`nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy` restrita a câmera, microfone e localização do próprio site) | `frontend/next.config.ts` |
 | API sem cache de respostas (`Cache-Control: no-store`) | `backend/app/principal.py` |
 | PIN guardado apenas como resumo PBKDF2-SHA-256 (210 mil iterações, sal aleatório); pausa de 30 s após 5 erros | `frontend/lib/pin.ts`, `frontend/components/coleta/Trava.tsx` |
@@ -18,8 +19,8 @@ Complementa a seção 8.1 do plano. Atualizar a cada fase.
 
 ## Pendências que dependem do coordenador
 
-1. **Desligar o cadastro público no projeto remoto**: painel do Supabase → *Authentication* → *Sign In / Providers* → desmarcar *Allow new users to sign up*. Não há ferramenta disponível nesta sessão para alterar essa configuração.
-2. Ao importar o repositório na Vercel, conferir que a região das funções é `gru1` (São Paulo).
+1. ~~Desligar o cadastro público no projeto remoto~~ — feito pelo coordenador em 27/12/2026.
+2. ~~Conferir a região das funções~~ — a API responde em `gru1` (São Paulo).
 
 ## Exceção registrada na auditoria de dependências
 

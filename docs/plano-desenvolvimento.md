@@ -14,8 +14,8 @@ lang: pt-BR
 | Documento de origem | Definições da "Plataforma Trabalho em Campo" (arquivo de texto anexado) |
 | Alvo | Protótipo para o Ceará (184 municípios), equipe de até 10 pessoas, até 500 formulários por pesquisa |
 | Repositório | `wwagner33/trabalho-de-campo` (GitHub, privado; transferência para `Projeto-Cientista-Chefe-Terra` ao final) |
-| Publicação | Vercel (aplicação, região `gru1`) + Supabase (projeto `trabalho-de-campo`, região `sa-east-1`) |
-| Situação | Fase 0 construída e testada; aguardando publicação na Vercel e validação nos aparelhos (ver `docs/fase-0.md`) |
+| Publicação | Vercel (<https://trabalho-de-campo-ten.vercel.app>, região `gru1`) + Supabase (projeto `trabalho-de-campo`, região `sa-east-1`) |
+| Situação | Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>; aguardando validação nos aparelhos (ver `docs/fase-0.md`) |
 
 **Como ler este documento.** As seções 1 a 4 explicam o que será construído e por quê. As seções 5 a 8 definem como. A seção 9 é o roteiro de execução, fase a fase, com critérios de aceite. A seção 11 lista o que depende do solicitante. A seção 13 indica como devolver o plano para execução.
 
@@ -989,7 +989,7 @@ Critérios de aceite:
 | # | Risco | Prob. | Impacto | Mitigação | Contingência |
 |---|---|:---:|:---:|---|---|
 | R1 | A coleta offline no iOS não ser confiável (dados apagados, câmera, GPS ou biometria com falhas) | Média | Alto | Instalação obrigatória na tela inicial; prova de conceito na Fase 0; alertas de pendências; exportação de emergência | Empacotar a mesma interface com Capacitor e distribuir por TestFlight, ou restringir o piloto ao Android |
-| R2 | Vercel Services instável ou indisponível no plano Hobby | Baixa | Médio | Prova de conceito na Fase 0 | Dois projetos Vercel (interface e API) com CORS restrito ao domínio da interface |
+| R2 | Vercel Services instável ou indisponível no plano Hobby (funcionando desde 27/12/2026) | Baixa | Médio | Prova de conceito na Fase 0 | Dois projetos Vercel (interface e API) com CORS restrito ao domínio da interface |
 | R3 | Partida a frio lenta da API Python | Média | Médio | Bibliotecas científicas carregadas só nas rotas de análise | Separar a análise em outro serviço Python |
 | R4 | Esgotar os limites gratuitos do Supabase (arquivos, pausa por inatividade) | Média | Alto | Compressão de fotos, vídeo restrito, cota visível, tarefa diária de atividade | Plano Pro do Supabase (US$ 25/mês) |
 | R5 | Perda de dados no aparelho (limpeza pelo usuário, remoção do ícone no iOS, troca de aparelho) | Média | Alto | Sincronização frequente; alertas; aviso antes de expurgos | Exportação de emergência das pendências |

@@ -54,6 +54,26 @@ test("outra página, sem internet, mostra o aviso e o caminho para a coleta", as
   await expect(page.getByRole("heading", { name: "Você está sem internet" })).toBeVisible();
 });
 
+test("respostas da API não ficam guardadas no aparelho", async ({ page, context }) => {
+  await abrirColetaComServiceWorker(page);
+  // Garante que a página já é controlada pelo service worker antes de chamar a API.
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const online = await page.evaluate(async () => (await fetch("/api/v1/saude")).status);
+  expect(online).toBe(200);
+  await ficarSemInternet(context, page);
+  const semRede = await page.evaluate(async () => {
+    try {
+      return (await fetch("/api/v1/saude")).status;
+    } catch {
+      return "sem resposta";
+    }
+  });
+  expect(semRede).toBe("sem resposta");
+  const caches = await page.evaluate(async () => (await self.caches.keys()).join(","));
+  expect(caches).not.toContain("apis");
+});
+
 test("guarda e confere 100 formulários sem internet", async ({ page, context }) => {
   await abrirColetaComServiceWorker(page);
   await ficarSemInternet(context, page);

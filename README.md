@@ -2,7 +2,7 @@
 
 Plataforma de coleta, monitoramento e análise básica de dados de pesquisas de campo, com coleta em celular ou tablet **inclusive sem internet**. Protótipo do **Projeto Cientista Chefe Terra** (IDACE · UFC · FUNCAP), voltado ao Ceará e seus 184 municípios.
 
-> **Situação: Fase 0 (fundação e provas de conceito).** Use apenas dados fictícios. O plano completo está em [`docs/plano-desenvolvimento.md`](docs/plano-desenvolvimento.md) e o relatório desta fase em [`docs/fase-0.md`](docs/fase-0.md).
+> **Situação: Fase 0 (fundação e provas de conceito), publicada em <https://trabalho-de-campo-ten.vercel.app>.** Use apenas dados fictícios. O plano completo está em [`docs/plano-desenvolvimento.md`](docs/plano-desenvolvimento.md) e o relatório desta fase em [`docs/fase-0.md`](docs/fase-0.md).
 
 ## Como está organizado
 

@@ -7,6 +7,7 @@
   - pré-armazenamento dos arquivos estáticos do build, das fontes, de `/coleta` e da página `/~offline`, com revisão igual ao commit;
   - `/coleta` é uma página estática que funciona como aplicação de página única no aparelho;
   - dados locais em IndexedDB (Dexie); fotos guardadas como `ArrayBuffer`, mais confiável no Safari;
-  - `reloadOnOnline` desligado: voltar a ter internet nunca recarrega a tela no meio de um preenchimento.
+  - `reloadOnOnline` desligado: voltar a ter internet nunca recarrega a tela no meio de um preenchimento;
+  - chamadas a `/api/...` sempre vão à rede (`NetworkOnly`), sem guardar respostas no aparelho; os dados da coleta ficam no IndexedDB, sob controle do aplicativo.
 - **Evidências:** 12 testes de ponta a ponta (Chrome emulando um Pixel 7) aprovados, incluindo abertura sem internet, 100 formulários, 10 fotos, localização, PIN e biometria (autenticador virtual) sem internet.
 - **Pendente:** validação em aparelhos reais (`docs/testes/dispositivos.md`); iOS sem aparelho disponível (D17).
