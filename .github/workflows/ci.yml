@@ -2,7 +2,7 @@ name: Integração contínua
 
 on:
   push:
-    branches: [main]
+    branches: [main, "fase-*"]
   pull_request:
 
 permissions:
