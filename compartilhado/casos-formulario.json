@@ -1,0 +1,281 @@
+{
+  "removidas": {
+    "antiga": {"secoes": [{"perguntas": [
+      {"variavel": "q01", "enunciado": "Nome"},
+      {"variavel": "q02", "enunciado": "Bens", "tipo": "multipla_escolha", "opcoes": [{"valor": 1, "rotulo": "Casa"}, {"valor": 2, "rotulo": "Moto"}]},
+      {"variavel": "q03", "enunciado": "Idade", "tipo": "inteiro"},
+      {"enunciado": "Orientação", "tipo": "nota"}
+    ]}]},
+    "nova": {"secoes": [{"perguntas": [
+      {"variavel": "q01", "enunciado": "Nome completo"},
+      {"variavel": "q02", "enunciado": "Bens", "tipo": "multipla_escolha", "opcoes": [{"valor": 1, "rotulo": "Casa"}, {"valor": 3, "rotulo": "Carro"}]},
+      {"variavel": "idade", "enunciado": "Idade", "tipo": "inteiro"}
+    ]}]},
+    "esperado": ["q02_2", "q03"]
+  },
+  "limites": {
+    "perguntas": 500,
+    "secoes": 100,
+    "opcoes": 300,
+    "tamanhos": {"titulo": 200, "descricao": 4000, "secao": 200, "variavel": 64, "enunciado": 1000, "ajuda": 4000, "rotulo": 300, "padrao": 300}
+  },
+  "_leia": "Perguntas parciais: cada implementação completa com os valores padrão do tipo; 'se' vem como texto e é lido por analisar(). Problemas: [gravidade, código, seção, pergunta].",
+  "validacao": [
+    {
+      "nome": "exemplo do plano (q10, q11, q12) sem problemas",
+      "formulario": {
+        "titulo": "Exemplo",
+        "secoes": [
+          {
+            "titulo": "Imóvel",
+            "perguntas": [
+              {"variavel": "q10", "enunciado": "Possui título?", "tipo": "escolha_unica", "obrigatoria": true, "opcoes": [{"valor": 1, "rotulo": "Sim"}, {"valor": 2, "rotulo": "Não"}]},
+              {"variavel": "q11", "enunciado": "Ano do título", "tipo": "inteiro", "min": 1900, "max": 2027, "se": "q10 = 1"},
+              {"variavel": "q12", "enunciado": "Motivo", "tipo": "texto_longo", "se": "q10 = 2"}
+            ]
+          }
+        ]
+      },
+      "problemas": []
+    },
+    {
+      "nome": "sem título e sem perguntas",
+      "formulario": {"titulo": "", "secoes": [{"titulo": "", "perguntas": []}]},
+      "problemas": [["aviso", "titulo_vazio", null, null], ["erro", "sem_perguntas", null, null]]
+    },
+    {
+      "nome": "só uma nota não basta",
+      "formulario": {"titulo": "T", "secoes": [{"titulo": "", "perguntas": [{"enunciado": "Leia em voz alta.", "tipo": "nota"}]}]},
+      "problemas": [["erro", "sem_perguntas", null, null]]
+    },
+    {
+      "nome": "nomes de variável",
+      "formulario": {
+        "titulo": "T",
+        "secoes": [
+          {
+            "titulo": "",
+            "perguntas": [
+              {"variavel": "", "enunciado": "A"},
+              {"variavel": "Q2", "enunciado": "B"},
+              {"variavel": "ou", "enunciado": "C"},
+              {"variavel": "q4", "enunciado": "D"},
+              {"variavel": "q4", "enunciado": "E"},
+              {"variavel": "a23456789012345678901234567890123", "enunciado": "F"},
+              {"variavel": "", "enunciado": ""}
+            ]
+          }
+        ]
+      },
+      "problemas": [
+        ["erro", "variavel_vazia", 1, 1],
+        ["erro", "variavel_invalida", 1, 2],
+        ["erro", "variavel_reservada", 1, 3],
+        ["erro", "variavel_repetida", 1, 5],
+        ["erro", "variavel_invalida", 1, 6],
+        ["erro", "enunciado_vazio", 1, 7],
+        ["erro", "variavel_vazia", 1, 7]
+      ]
+    },
+    {
+      "nome": "coluna gerada pela múltipla escolha colide com outra variável, em outra seção",
+      "formulario": {
+        "titulo": "T",
+        "secoes": [
+          {"titulo": "A", "perguntas": [{"variavel": "q13", "enunciado": "Produção", "tipo": "multipla_escolha", "opcoes": [{"valor": 1, "rotulo": "Milho"}, {"valor": 2, "rotulo": "Feijão"}]}]},
+          {"titulo": "B", "perguntas": [{"variavel": "q13_2", "enunciado": "Outra"}]}
+        ]
+      },
+      "problemas": [["erro", "variavel_repetida", 2, 1]]
+    },
+    {
+      "nome": "opções",
+      "formulario": {
+        "titulo": "T",
+        "secoes": [
+          {
+            "titulo": "",
+            "perguntas": [
+              {"variavel": "a1", "enunciado": "Uma opção só", "tipo": "escolha_unica", "opcoes": [{"valor": 1, "rotulo": "Sim"}]},
+              {"variavel": "a2", "enunciado": "Repetida e sem rótulo", "tipo": "escolha_unica", "opcoes": [{"valor": 1, "rotulo": ""}, {"valor": 1, "rotulo": "B"}]},
+              {"variavel": "a3", "enunciado": "Valores inválidos", "tipo": "multipla_escolha", "opcoes": [{"valor": -7, "rotulo": "A"}, {"valor": 2.5, "rotulo": "B"}]},
+              {"variavel": "a4", "enunciado": "Valor alto", "tipo": "escolha_unica", "opcoes": [{"valor": 0, "rotulo": "A"}, {"valor": 10000, "rotulo": "B"}]},
+              {"variavel": "a5", "enunciado": "Certa", "tipo": "escolha_unica", "opcoes": [{"valor": 0, "rotulo": "A"}, {"valor": 9999, "rotulo": "B"}]}
+            ]
+          }
+        ]
+      },
+      "problemas": [
+        ["erro", "sem_opcoes", 1, 1],
+        ["erro", "opcao_sem_rotulo", 1, 2],
+        ["erro", "opcao_repetida", 1, 2],
+        ["erro", "opcao_valor_invalido", 1, 3],
+        ["erro", "opcao_valor_invalido", 1, 4]
+      ]
+    },
+    {
+      "nome": "limites e escalas",
+      "formulario": {
+        "titulo": "T",
+        "secoes": [
+          {
+            "titulo": "",
+            "perguntas": [
+              {"variavel": "b1", "enunciado": "x", "tipo": "inteiro", "min": 10, "max": 5},
+              {"variavel": "b2", "enunciado": "x", "tipo": "inteiro", "min": 1.5},
+              {"variavel": "b3", "enunciado": "x", "tipo": "decimal", "min": 0.5, "max": 0.25},
+              {"variavel": "b4", "enunciado": "x", "tipo": "decimal", "min": 0.25, "max": 0.5},
+              {"variavel": "b5", "enunciado": "x", "tipo": "texto_curto", "min": -1},
+              {"variavel": "b6", "enunciado": "x", "tipo": "escala", "min": 1, "max": 1},
+              {"variavel": "b7", "enunciado": "x", "tipo": "escala", "min": 0, "max": 10},
+              {"variavel": "b8", "enunciado": "x", "tipo": "escala", "min": 1},
+              {"variavel": "b9", "enunciado": "x", "tipo": "escala", "min": 5, "max": 1},
+              {"variavel": "b10", "enunciado": "x", "tipo": "texto_longo", "min": 10, "max": 500},
+              {"variavel": "b11", "enunciado": "x", "tipo": "decimal", "min": 0.0000000000000001},
+              {"variavel": "b12", "enunciado": "x", "tipo": "inteiro", "max": 999999999999999}
+            ]
+          }
+        ]
+      },
+      "problemas": [
+        ["erro", "limites_invertidos", 1, 1],
+        ["erro", "limite_invalido", 1, 2],
+        ["erro", "limites_invertidos", 1, 3],
+        ["erro", "limite_invalido", 1, 5],
+        ["erro", "escala_invalida", 1, 6],
+        ["erro", "escala_invalida", 1, 8],
+        ["erro", "escala_invalida", 1, 9],
+        ["erro", "limite_invalido", 1, 11]
+      ]
+    },
+    {
+      "nome": "tipo, formato, mensuração e dado sensível",
+      "formulario": {
+        "titulo": "T",
+        "secoes": [
+          {
+            "titulo": "",
+            "perguntas": [
+              {"variavel": "c1", "enunciado": "x", "tipo": "foto"},
+              {"variavel": "c2", "enunciado": "x", "tipo": "texto_curto", "padrao": "("},
+              {"variavel": "c3", "enunciado": "x", "tipo": "texto_curto", "padrao": "\\d{11}", "sensivel": "hash"},
+              {"variavel": "c4", "enunciado": "x", "tipo": "escolha_unica", "mensuracao": "escalar", "opcoes": [{"valor": 1, "rotulo": "A"}, {"valor": 2, "rotulo": "B"}]},
+              {"variavel": "c5", "enunciado": "x", "tipo": "escolha_unica", "mensuracao": "ordinal", "opcoes": [{"valor": 1, "rotulo": "A"}, {"valor": 2, "rotulo": "B"}]},
+              {"variavel": "c6", "enunciado": "x", "tipo": "texto_longo", "sensivel": "generalizar"},
+              {"variavel": "c7", "enunciado": "x", "tipo": "imagem", "sensivel": "hash"},
+              {"variavel": "c8", "enunciado": "x", "tipo": "imagem", "sensivel": "remover"},
+              {"variavel": "c9", "enunciado": "x", "tipo": "inteiro", "sensivel": "generalizar"},
+              {"variavel": "c10", "enunciado": "x", "tipo": "data", "sensivel": "esconder"},
+              {"variavel": "c11", "enunciado": "x", "tipo": "escala", "min": 1, "max": 5, "mensuracao": "escalar"}
+            ]
+          }
+        ]
+      },
+      "problemas": [
+        ["erro", "tipo_invalido", 1, 1],
+        ["erro", "padrao_invalido", 1, 2],
+        ["erro", "mensuracao_invalida", 1, 4],
+        ["erro", "sensivel_invalido", 1, 6],
+        ["erro", "sensivel_invalido", 1, 7],
+        ["erro", "sensivel_invalido", 1, 10]
+      ]
+    },
+    {
+      "nome": "condições",
+      "formulario": {
+        "titulo": "T",
+        "secoes": [
+          {
+            "titulo": "",
+            "perguntas": [
+              {"variavel": "q10", "enunciado": "x", "tipo": "escolha_unica", "opcoes": [{"valor": 1, "rotulo": "Sim"}, {"valor": 2, "rotulo": "Não"}]},
+              {"variavel": "q11", "enunciado": "x", "se": "q10 = 3"},
+              {"variavel": "q12", "enunciado": "x", "se": "q99 = 1"},
+              {"variavel": "q13", "enunciado": "x", "se": "q14 respondida"},
+              {"variavel": "q14", "enunciado": "x", "tipo": "inteiro", "se": "q14 > 1"},
+              {"variavel": "q15", "enunciado": "x", "se": "q10 contem 1"},
+              {"variavel": "q16", "enunciado": "x", "tipo": "multipla_escolha", "opcoes": [{"valor": 1, "rotulo": "A"}, {"valor": 2, "rotulo": "B"}]},
+              {"variavel": "q17", "enunciado": "x", "se": "q16 = 1"},
+              {"variavel": "q18", "enunciado": "x", "se": "q16 contem 1 e q10 != 2"},
+              {"variavel": "q19", "enunciado": "x", "se": "q10 = \"1\""},
+              {"variavel": "q20", "enunciado": "x", "tipo": "texto_curto"},
+              {"variavel": "q21", "enunciado": "x", "se": "q20 = 1"},
+              {"variavel": "q22", "enunciado": "x", "se": "q20 contem \"a\" ou q20 > \"m\""},
+              {"variavel": "q23", "enunciado": "x", "tipo": "imagem"},
+              {"variavel": "q24", "enunciado": "x", "se": "q23 respondida"},
+              {"variavel": "q25", "enunciado": "x", "se": "q23 = 1"},
+              {"variavel": "q26", "enunciado": "x", "tipo": "data"},
+              {"variavel": "q27", "enunciado": "x", "se": "q26 >= \"2026-01-01\""},
+              {"variavel": "q28", "enunciado": "x", "se": "q16 contem 3"},
+              {"variavel": "q29", "enunciado": "x", "se": "q26 contem \"2026\""},
+              {"enunciado": "Só para quem tem título.", "tipo": "nota", "se": "q10 = 1"},
+              {"variavel": "q30", "enunciado": "x", "tipo": "escala", "min": 1, "max": 5, "se": "q14 >= 2"}
+            ]
+          }
+        ]
+      },
+      "problemas": [
+        ["aviso", "condicao_opcao_inexistente", 1, 2],
+        ["erro", "condicao_variavel_inexistente", 1, 3],
+        ["erro", "condicao_variavel_posterior", 1, 4],
+        ["erro", "condicao_variavel_posterior", 1, 5],
+        ["erro", "condicao_operador_invalido", 1, 6],
+        ["erro", "condicao_operador_invalido", 1, 8],
+        ["erro", "condicao_tipo_valor", 1, 10],
+        ["erro", "condicao_tipo_valor", 1, 12],
+        ["erro", "condicao_operador_invalido", 1, 16],
+        ["aviso", "condicao_opcao_inexistente", 1, 19],
+        ["erro", "condicao_operador_invalido", 1, 20]
+      ]
+    }
+  ],
+  "saltos": {
+    "formulario": {
+      "titulo": "Saltos",
+      "secoes": [
+        {
+          "titulo": "",
+          "perguntas": [
+            {"variavel": "q10", "enunciado": "Possui título?", "tipo": "escolha_unica", "opcoes": [{"valor": 1, "rotulo": "Sim"}, {"valor": 2, "rotulo": "Não"}]},
+            {"variavel": "q11", "enunciado": "Ano", "tipo": "inteiro", "se": "q10 = 1"},
+            {"variavel": "q12", "enunciado": "Motivo", "tipo": "texto_longo", "se": "q10 = 2"},
+            {"enunciado": "Peça o documento.", "tipo": "nota", "se": "q10 = 1"}
+          ]
+        },
+        {
+          "titulo": "Depois",
+          "perguntas": [
+            {"variavel": "q14", "enunciado": "Cartório", "se": "q11 respondida"},
+            {"variavel": "q15", "enunciado": "Moradores", "tipo": "inteiro"}
+          ]
+        }
+      ]
+    },
+    "casos": [
+      {"respostas": {}, "visiveis": ["q10", "q15"], "nao_se_aplica": ["q11", "q12", "q14"]},
+      {"respostas": {"q10": 1}, "visiveis": ["q10", "q11", "q15"], "nao_se_aplica": ["q12", "q14"]},
+      {"respostas": {"q10": 1, "q11": 2010}, "visiveis": ["q10", "q11", "q14", "q15"], "nao_se_aplica": ["q12"]},
+      {"respostas": {"q10": 2, "q11": 2010, "q12": "Herança"}, "visiveis": ["q10", "q12", "q15"], "nao_se_aplica": ["q11", "q14"]}
+    ]
+  },
+  "dicionario": {
+    "formulario": {
+      "titulo": "D",
+      "secoes": [
+        {
+          "titulo": "",
+          "perguntas": [
+            {"variavel": "q10", "enunciado": "Possui título?", "tipo": "escolha_unica", "opcoes": [{"valor": 1, "rotulo": "Sim"}, {"valor": 2, "rotulo": "Não"}]},
+            {"enunciado": "Nota", "tipo": "nota"},
+            {"variavel": "q13", "enunciado": "Produção", "tipo": "multipla_escolha", "opcoes": [{"valor": 1, "rotulo": "Milho"}, {"valor": 3, "rotulo": "Mandioca"}], "se": "q10 = 1"}
+          ]
+        }
+      ]
+    },
+    "linhas": [
+      {"variavel": "q10", "origem": "q10", "valores": "1 = Sim; 2 = Não", "condicao": ""},
+      {"variavel": "q13_1", "origem": "q13", "valores": "1 = Milho; 0 = não", "condicao": "q10 = 1"},
+      {"variavel": "q13_3", "origem": "q13", "valores": "1 = Mandioca; 0 = não", "condicao": "q10 = 1"}
+    ]
+  }
+}

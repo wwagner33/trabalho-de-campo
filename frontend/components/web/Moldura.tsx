@@ -84,7 +84,7 @@ export function Moldura({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </nav>
-      <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+      <main className={`mx-auto space-y-5 px-4 py-6 ${rota.endsWith("/formulario") ? "max-w-7xl" : "max-w-5xl"}`}>
         {erro && (
           <>
             <Erro>{erro}</Erro>

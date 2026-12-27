@@ -1,4 +1,4 @@
-# Segurança — registro das Fases 0 e 1
+# Segurança — registro das Fases 0, 1 e 2
 
 Complementa a seção 8.1 do plano. Atualizar a cada fase.
 
@@ -32,6 +32,14 @@ Complementa a seção 8.1 do plano. Atualizar a cada fase.
 | Respostas do serviço de contas nunca guardadas pelo service worker | `frontend/app/sw.ts` |
 
 Limite conhecido: a sessão fica no armazenamento do navegador, legível por um script malicioso que rodasse na página. A política de segurança de conteúdo (CSP), prevista no plano, está pendente e deve entrar até a Fase 6.
+
+### Acrescentados na Fase 2 (ADR 0007)
+
+- Condições de salto nunca são executadas como código: um analisador próprio lê o texto e produz uma árvore de dados, conferida pelo servidor antes de gravar. O aninhamento é limitado (10 níveis de parênteses; 22 grupos na árvore), para que um texto ou um JSON malicioso não esgote a pilha do servidor.
+- A API normaliza todo formulário recebido e recusa o que passa dos limites da D31 (500 perguntas, 100 seções, 300 opções, tamanhos de texto). Qualquer envio acima de 2 MiB é recusado antes de chegar às rotas.
+- Versões publicadas são imutáveis no próprio banco (gatilho que recusa `UPDATE`, `DELETE` e `TRUNCATE`); só a exclusão de uma pesquisa em rascunho as remove, em cascata. A publicação fica registrada na auditoria.
+- O rascunho e o download do rascunho são restritos a quem edita (coordenação e pesquisadores da pesquisa); a equipe de campo vê só versões publicadas (D29).
+- O PDF é gerado no servidor só com recursos do próprio repositório (fonte Montserrat, licença OFL, e a marca do projeto). Nenhuma imagem de terceiros passa pelo Pillow, o que mantém válida a justificativa da exceção abaixo.
 
 ## Pendências que dependem do coordenador
 

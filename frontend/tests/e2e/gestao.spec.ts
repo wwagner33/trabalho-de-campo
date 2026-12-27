@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-// Fluxos da Fase 1 com a API e o Supabase locais de verdade. Todos os dados são fictícios.
+// Fluxos das Fases 1 e 2 com a API e o Supabase locais de verdade. Todos os dados são fictícios.
 const SENHA = "senha-ficticia-longa";
 const sufixo = randomBytes(4).toString("hex");
 const EMAIL = `maria-${sufixo}@exemplo.br`;
@@ -14,6 +15,11 @@ let admin: Page;
 let maria: Page;
 let linkMaria = "";
 let enderecoPesquisa = "";
+// Exemplo da seção 6.2.4 do plano: o critério de aceite da Fase 2 usa este mesmo texto.
+// O Git no Windows pode trazer o arquivo com CRLF; o exemplo é lido com quebras LF.
+const EXEMPLO = readFileSync("../docs/plano-desenvolvimento.md", "utf8")
+  .replace(/\r\n/g, "\n")
+  .match(/````markdown\n([\s\S]*?)````/)![1];
 
 async function semViolacoesGraves(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -133,8 +139,69 @@ test("quem não é membro não abre a pesquisa, nem a administração", async ()
   await expect(admin.getByText("Pesquisa não encontrada.")).toBeVisible();
 });
 
-test("edita as metas, inicia e encerra a coleta", async () => {
+test("monta o formulário: importa o exemplo do plano, salta q11 e publica a versão 1", async () => {
   maria.on("dialog", (d) => void d.accept());
+  await maria.getByRole("link", { name: "Montar formulário" }).click();
+  await expect(maria.getByRole("heading", { name: "Formulário", level: 1 })).toBeVisible();
+  await expect(maria.getByText("Ainda não publicado")).toBeVisible();
+  await maria.getByRole("button", { name: "Importar de Markdown" }).click();
+  await maria.getByLabel("Texto em Markdown").fill(EXEMPLO);
+  await maria.getByRole("button", { name: "Ler o Markdown" }).click();
+  await expect(maria.getByText("9 pergunta(s) em 2 seção(ões). ✔ Nenhum problema encontrado.")).toBeVisible();
+  await semViolacoesGraves(maria);
+  await maria.getByRole("button", { name: "Usar este formulário" }).click();
+  await expect(maria.getByText(/✔ Rascunho salvo às/)).toBeVisible();
+  await expect(maria.getByRole("button", { name: "✔ Sem erros" })).toBeVisible();
+
+  await maria.getByRole("button", { name: /^1\. q01/ }).click();
+  await expect(maria.getByRole("heading", { name: "Editar pergunta" })).toBeVisible();
+  await semViolacoesGraves(maria);
+
+  await maria.getByRole("tab", { name: "Pré-visualização" }).click();
+  const celular = maria.getByRole("region", { name: "Pré-visualização no celular" });
+  await celular.getByRole("group", { name: /A família possui título/ }).getByLabel("Não").check();
+  await expect(celular.getByText("Em que ano o título foi emitido?")).toBeHidden();
+  await expect(celular.getByText("Qual o principal motivo de não possuir o título?")).toBeVisible();
+  await expect(maria.locator('[data-registro="q11"]')).toHaveText("Não se aplica");
+  await expect(maria.locator('[data-registro="q12"]')).toHaveText("Sem resposta");
+  await semViolacoesGraves(maria);
+  await celular.getByRole("group", { name: /A família possui título/ }).getByLabel("Sim").check();
+  await expect(celular.getByText("Em que ano o título foi emitido?")).toBeVisible();
+  await expect(maria.locator('[data-registro="q12"]')).toHaveText("Não se aplica");
+
+  await maria.getByRole("tab", { name: "Planilha" }).click();
+  await expect(maria.getByText("q13_1, q13_2, q13_3, q13_4")).toBeVisible();
+  await semViolacoesGraves(maria);
+
+  await maria.getByRole("button", { name: "Publicar versão 1" }).click();
+  await expect(maria.getByText("Versão 1 publicada.")).toBeVisible();
+  await expect(maria.getByText("Versão publicada: 1")).toBeVisible();
+  await expect(maria.getByRole("button", { name: "Publicar versão 2" })).toBeDisabled();
+});
+
+test("publicar a versão 2 não altera a versão 1; o questionário sai em PDF", async () => {
+  await maria.getByRole("tab", { name: "Montar" }).click();
+  await maria.getByRole("button", { name: /^1\. q01/ }).click();
+  await maria.getByLabel("Enunciado").fill("Nome completo do(a) entrevistado(a)");
+  await expect(maria.getByText(/✔ Rascunho salvo às/)).toBeVisible();
+  await maria.getByRole("button", { name: "Publicar versão 2" }).click();
+  await expect(maria.getByText("Versão 2 publicada.")).toBeVisible();
+
+  await maria.getByRole("tab", { name: "Versões e arquivos" }).click();
+  const v1 = maria.getByRole("listitem").filter({ hasText: "Versão 1" });
+  await v1.getByRole("button", { name: "Ver" }).click();
+  const leitura = maria.getByRole("region", { name: "Pré-visualização no celular" });
+  await expect(leitura.getByText("1. Nome do(a) entrevistado(a)")).toBeVisible();
+  await semViolacoesGraves(maria);
+  const [pdf] = await Promise.all([maria.waitForEvent("download"), v1.getByRole("button", { name: "PDF" }).click()]);
+  expect(pdf.suggestedFilename()).toBe("questionario-v1.pdf");
+  expect(readFileSync(await pdf.path()).subarray(0, 5).toString()).toBe("%PDF-");
+
+  await maria.goto(enderecoPesquisa);
+  await expect(maria.getByText("Versão publicada: 2.")).toBeVisible();
+});
+
+test("edita as metas, inicia e encerra a coleta", async () => {
   await maria.getByRole("button", { name: "Editar metas" }).click();
   await maria.getByLabel("Meta de Maranguape").fill("30");
   await maria.getByRole("button", { name: "Salvar metas" }).click();
@@ -171,7 +238,7 @@ test("com o código de segurança ativado, a senha sozinha não basta", async ({
 
 test("as telas cabem em um celular de 360 px, sem rolagem lateral", async () => {
   await maria.setViewportSize({ width: 360, height: 740 });
-  for (const rota of ["/pesquisas", "/pesquisas/nova", "/perfil", enderecoPesquisa]) {
+  for (const rota of ["/pesquisas", "/pesquisas/nova", "/perfil", enderecoPesquisa, `${enderecoPesquisa}/formulario`]) {
     await maria.goto(rota);
     await expect(maria.getByRole("heading", { level: 1 })).toBeVisible();
     const sobra = await maria.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

@@ -9,13 +9,13 @@ lang: pt-BR
 
 | Item | Valor |
 |---|---|
-| Versão do plano | 0.3 (27/12/2026: coleta mantida na web, com cópia de segurança cifrada e aviso sem internet; D19 a D24) |
-| Data | 27/12/2026 (versão 0.1: 26/12/2026; versão 0.2: 27/12/2026) |
+| Versão do plano | 0.4 (27/12/2026: Fases 1 e 2 executadas no ambiente local; D25 a D32). Versão 0.3: coleta mantida na web, com cópia de segurança cifrada e aviso sem internet; D19 a D24 |
+| Data | 27/12/2026 (versão 0.1: 26/12/2026; versões 0.2 e 0.3: 27/12/2026) |
 | Documento de origem | Definições da "Plataforma Trabalho em Campo" (arquivo de texto anexado) |
 | Alvo | Protótipo para o Ceará (184 municípios), equipe de até 10 pessoas, até 500 formulários por pesquisa |
 | Repositório | `wwagner33/trabalho-de-campo` (GitHub, criado como público em 27/12/2026, embora a premissa P5 previsse privado; transferência para `Projeto-Cientista-Chefe-Terra` ao final) |
 | Publicação | Vercel (<https://trabalho-de-campo-ten.vercel.app>, região `gru1`) + Supabase (projeto `trabalho-de-campo`, região `sa-east-1`) |
-| Situação | Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>, com o logotipo do CCTERRA e o aviso sem internet; aguardando validação nos aparelhos (ver `docs/fase-0.md`). Fase 1 concluída no ambiente local, a publicar (ver `docs/fase-1.md`) |
+| Situação | Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>, com o logotipo do CCTERRA e o aviso sem internet; aguardando validação nos aparelhos (ver `docs/fase-0.md`). Fases 1 e 2 concluídas no ambiente local, a publicar juntas (ver `docs/fase-1.md` e `docs/fase-2.md`) |
 
 **Como ler este documento.** As seções 1 a 4 explicam o que será construído e por quê. As seções 5 a 8 definem como. A seção 9 é o roteiro de execução, fase a fase, com critérios de aceite. A seção 11 lista o que depende do solicitante. A seção 13 indica como devolver o plano para execução.
 
@@ -98,6 +98,12 @@ Demonstrar, com uma pesquisa demonstrativa e uma equipe de até 10 pessoas, que 
 | D24 | Par de chaves por pesquisa | Gerado no cadastro da pesquisa (Fase 1). A chave pública segue com a pesquisa baixada para o aparelho; a chave privada fica no servidor, cifrada com um segredo da aplicação |
 | D25 | Criação de pesquisas | O perfil de administração também pode criar pesquisas (confirmado pelo coordenador em 27/12/2026) |
 | D26 | Início da coleta na Fase 1 | Permitido sem formulário publicado, apenas para validar as situações (confirmado pelo coordenador em 27/12/2026); a Fase 2 passa a exigir o formulário |
+| D27 | Linguagem das condições (Fase 2, a confirmar) | Texto curto (`q10 = 1 e q03 >= 18`) guardado como árvore de dados, com as mesmas regras e os mesmos casos em TypeScript e em Python; pergunta sem resposta torna falsa qualquer comparação (ADR 0007) |
+| D28 | Rascunho e versões (Fase 2, a confirmar) | Um rascunho por pesquisa, salvo automaticamente, com número de revisão contra gravações cruzadas; versão publicada imutável, garantida por gatilho no banco; publicação só pela coordenação |
+| D29 | Formulário para a equipe de campo (Fase 2, a confirmar) | Vê apenas as versões publicadas, nunca o rascunho |
+| D30 | Início da coleta (Fase 2, a confirmar) | Exige uma versão publicada do formulário, o que encerra a D26 |
+| D31 | Limites do formulário (Fase 2, a confirmar) | 500 perguntas, 100 seções, 300 opções por pergunta, tamanhos máximos de texto, números de até 15 dígitos, envios de até 2 MiB |
+| D32 | Códigos de valores ausentes (Fase 2, a confirmar) | A configuração por pesquisa da seção 6.2.3 fica para a Fase 5, com a exportação; até lá valem os padrões (`-7`, `-9`, `NSA` e vazio) |
 
 ### 2.3 Premissas adotadas (confirmar ou corrigir na revisão)
 
@@ -1176,8 +1182,9 @@ Todas sob `/api/v1`, com autenticação por token, exceto as indicadas.
 | `GET /municipios` | Lista dos 184 municípios do Ceará |
 | `GET, POST /pesquisas`; `GET, PATCH /pesquisas/{id}` | Listar, criar, ver e editar pesquisas |
 | `PUT /pesquisas/{id}/municipios`; `POST, PATCH, DELETE /pesquisas/{id}/membros`; `POST /pesquisas/{id}/situacao` | Localidades, metas, equipe e situação |
-| `GET, PUT /pesquisas/{id}/formulario`; `POST /pesquisas/{id}/formulario/publicar` | Rascunho e publicação do formulário |
-| `POST /formularios/importar`; `GET /pesquisas/{id}/formulario/exportar?formato=md\|pdf` | Markdown e PDF |
+| `GET, PUT /pesquisas/{id}/formulario`; `POST /pesquisas/{id}/formulario/publicar` | Rascunho (com número de revisão) e publicação do formulário |
+| `GET /pesquisas/{id}/formulario/versoes/{n}` | Versão publicada, imutável |
+| `POST /formularios/importar`; `GET /pesquisas/{id}/formulario/exportar?formato=md\|pdf[&versao=n]` | Markdown e PDF, do rascunho ou de uma versão |
 | `POST /coleta/dispositivos`; `DELETE /coleta/dispositivos/{id}` | Habilitar e revogar aparelho |
 | `GET /coleta/pesquisas` | Pacote das pesquisas a baixar para uso offline |
 | `POST /coleta/sincronizar` | Lote de formulários e revisões (idempotente) |

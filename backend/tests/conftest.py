@@ -1,5 +1,6 @@
 import os
 import secrets
+from collections.abc import Iterator
 from pathlib import Path
 
 import httpx2 as httpx
@@ -15,9 +16,21 @@ SENHA = "senha-ficticia-de-teste"
 VARIAVEIS = ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "DATABASE_URL", "CHAVE_CIFRA_PESQUISAS")
 
 
+@pytest.fixture(scope="session")
+def http() -> Iterator[TestClient]:
+    """Um só laço de eventos para a sessão inteira.
+
+    Sem o `with`, o TestClient cria um laço asyncio a cada pedido, e cada laço abre um par de sockets. No Windows, que
+    não tem `socketpair` nativo, o Python o emula com uma conexão TCP local, que às vezes se perde nesta máquina: o
+    teste travava em `accept()` ou à espera do laço. No Linux (CI e Vercel) o par é nativo e o problema não ocorre.
+    """
+    with TestClient(app) as c:
+        yield c
+
+
 @pytest.fixture
-def cliente() -> TestClient:
-    return TestClient(app)
+def cliente(http) -> TestClient:
+    return http
 
 
 class Pessoa:
@@ -36,6 +49,45 @@ class Pessoa:
         r = self.chamar(metodo, rota, corpo)
         assert r.is_success, f"{metodo} {rota}: {r.status_code} {r.text}"
         return r.json() if r.content else None
+
+
+# Formulário fictício mínimo e válido: q02 só aparece se q01 = 1 (Sim).
+FORMULARIO = {
+    "titulo": "Formulário fictício",
+    "secoes": [
+        {
+            "titulo": "Imóvel",
+            "perguntas": [
+                {
+                    "variavel": "q01",
+                    "enunciado": "Possui título?",
+                    "tipo": "escolha_unica",
+                    "obrigatoria": True,
+                    "opcoes": [{"valor": 1, "rotulo": "Sim"}, {"valor": 2, "rotulo": "Não"}],
+                },
+                {
+                    "variavel": "q02",
+                    "enunciado": "Ano do título",
+                    "tipo": "inteiro",
+                    "min": 1900,
+                    "max": 2027,
+                    "se": {"var": "q01", "op": "=", "valor": 1},
+                },
+            ],
+        }
+    ],
+}
+
+
+def salvar_formulario(pessoa: "Pessoa", pesquisa: str, f: dict = FORMULARIO) -> int:
+    """Grava o rascunho a partir da revisão atual e devolve a nova revisão."""
+    revisao = pessoa.ok("GET", f"{pesquisa}/formulario")["revisao"]
+    return pessoa.ok("PUT", f"{pesquisa}/formulario", {"formulario": f, "revisao": revisao})["revisao"]
+
+
+def publicar_formulario(pessoa: "Pessoa", pesquisa: str, f: dict = FORMULARIO) -> int:
+    revisao = salvar_formulario(pessoa, pesquisa, f)
+    return pessoa.ok("POST", f"{pesquisa}/formulario/publicar", {"revisao": revisao})["versao"]
 
 
 def pedir_token(email: str, senha: str = SENHA):
@@ -58,7 +110,7 @@ def email_novo(rotulo: str = "pessoa") -> str:
 
 
 @pytest.fixture(scope="session")
-def fabrica():
+def fabrica(http):
     """Cria pessoas pelo mesmo caminho da aplicação: convite, link e senha. Exige o Supabase LOCAL."""
     faltam = [v for v in VARIAVEIS if not os.environ.get(v)]
     if faltam:
@@ -70,8 +122,6 @@ def fabrica():
 
     from app import convites
     from app.banco import motor
-
-    http = TestClient(app)
 
     def criar(perfil: str = "campo", nome: str = "Pessoa Fictícia") -> Pessoa:
         email = email_novo(perfil)

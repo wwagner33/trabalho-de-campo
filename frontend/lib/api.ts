@@ -52,18 +52,40 @@ export function contas(): Promise<Contas> {
   return cliente;
 }
 
-/** Chamada com a sessão da pessoa. */
-export async function api<T>(rota: string, metodo = "GET", corpo?: unknown): Promise<T> {
+async function token(): Promise<string> {
   const { data } = await (await contas()).getSession();
   if (!data.session) throw new ErroApi("Entre para continuar.", 401);
+  return data.session.access_token;
+}
+
+/** Chamada com a sessão da pessoa. */
+export async function api<T>(rota: string, metodo = "GET", corpo?: unknown): Promise<T> {
   return pedir(rota, {
     method: metodo,
     headers: {
-      Authorization: `Bearer ${data.session.access_token}`,
+      Authorization: `Bearer ${await token()}`,
       ...(corpo === undefined ? {} : { "Content-Type": "application/json" }),
     },
     body: corpo === undefined ? undefined : JSON.stringify(corpo),
   }) as Promise<T>;
+}
+
+/** Baixa um arquivo da API (com a sessão) e o entrega ao navegador com o nome indicado pelo servidor. */
+export async function baixar(rota: string): Promise<void> {
+  const r = await fetch(`/api/v1${rota}`, {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${await token()}` },
+  }).catch(() => {
+    throw new ErroApi("Sem conexão com o serviço. Confira a internet e tente de novo.", 0);
+  });
+  if (!r.ok) await ler(r);
+  const nome = /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? "arquivo";
+  const endereco = URL.createObjectURL(await r.blob());
+  const link = Object.assign(document.createElement("a"), { href: endereco, download: nome });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(endereco), 1000);
 }
 
 /** Chamada sem sessão (links de uso único). */

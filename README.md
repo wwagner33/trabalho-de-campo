@@ -2,7 +2,7 @@
 
 Plataforma de coleta, monitoramento e análise básica de dados de pesquisas de campo, com coleta em celular ou tablet **inclusive sem internet**. Protótipo do **Projeto Cientista Chefe Terra** (IDACE · UFC · FUNCAP), voltado ao Ceará e seus 184 municípios.
 
-> **Situação: Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>; Fase 1 (acesso e gestão) concluída no ambiente local, a publicar.** Use apenas dados fictícios. O plano completo está em [`docs/plano-desenvolvimento.md`](docs/plano-desenvolvimento.md); relatórios: [`Fase 0`](docs/fase-0.md) e [`Fase 1`](docs/fase-1.md).
+> **Situação: Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>; Fases 1 (acesso e gestão) e 2 (construtor de formulários) concluídas no ambiente local, a publicar.** Use apenas dados fictícios. O plano completo está em [`docs/plano-desenvolvimento.md`](docs/plano-desenvolvimento.md); relatórios: [`Fase 0`](docs/fase-0.md), [`Fase 1`](docs/fase-1.md) e [`Fase 2`](docs/fase-2.md).
 
 ## Como está organizado
 
@@ -10,6 +10,7 @@ Plataforma de coleta, monitoramento e análise básica de dados de pesquisas de 
 |---|---|
 | `frontend/` | Interface em Next.js. A rota `/coleta` é o aplicativo de coleta, instalável e capaz de funcionar sem internet (PWA). |
 | `backend/` | Serviço em Python (FastAPI): regras, sincronização, análise e exportação. Rotas sob `/api/v1`. |
+| `compartilhado/` | Regras e casos de teste comuns ao TypeScript e ao Python: condições, validação do formulário e limites. |
 | `supabase/` | Configuração do Supabase local e migrações do banco (SQL versionado). |
 | `scripts/` | Utilitários: municípios do IBGE, ambiente local, primeiro administrador, ícones e medição da partida a frio. |
 | `docs/` | Plano, relatórios de fase, decisões de arquitetura (`adr/`), segurança e roteiros de teste. |

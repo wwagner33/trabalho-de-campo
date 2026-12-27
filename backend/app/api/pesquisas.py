@@ -38,6 +38,8 @@ def exigir(banco: Connection, usuario: dict, pesquisa_id: UUID, acao: str, trava
     if not pesquisa:
         raise HTTPException(404, "Pesquisa não encontrada.")
     if not permissoes.pode(pesquisa["papel"], acao):
+        if permissoes.pode(permissoes.PESQUISADOR, acao):
+            raise HTTPException(403, "Só a coordenação e os pesquisadores da pesquisa podem fazer isto.")
         raise HTTPException(403, "Só a coordenação da pesquisa pode fazer isto.")
     return pesquisa
 
@@ -178,6 +180,14 @@ def ver(pesquisa_id: UUID, usuario: Usuario, banco: Banco) -> dict:
             p=pesquisa_id,
         )
     chave = linha(banco, "select publica_pem from pesquisa_chave where pesquisa_id = :p", p=pesquisa_id)
+    formulario = linha(
+        banco,
+        """
+        select (select max(versao) from formulario_versao where pesquisa_id = :p) as versao,
+               exists (select 1 from formulario where pesquisa_id = :p) as tem_rascunho
+        """,
+        p=pesquisa_id,
+    )
     editavel = pesquisa.pop("situacao_gravada") in ("rascunho", "em_coleta")
     return pesquisa | {
         "editavel": editavel and permissoes.pode(pesquisa["papel"], "editar"),
@@ -185,6 +195,7 @@ def ver(pesquisa_id: UUID, usuario: Usuario, banco: Banco) -> dict:
         "meta_total": sum(m["meta"] for m in localidades),
         "equipe": equipe,
         "chave_publica": chave["publica_pem"] if chave else None,
+        "formulario": formulario,
     }
 
 
@@ -231,11 +242,11 @@ def mudar_situacao(pesquisa_id: UUID, dados: MudancaSituacao, usuario: Usuario, 
     if not permissoes.pode_mudar(pesquisa["situacao"], dados.situacao):
         raise HTTPException(409, "Esta mudança de situação não é possível agora.")
     if dados.situacao == "em_coleta":
-        # TODO(Fase 2): exigir também o formulário publicado (plano, seção 6.1).
         pronta = linha(
             banco,
             """
             select exists (select 1 from pesquisa_municipio where pesquisa_id = :p) as tem_municipio,
+                   exists (select 1 from formulario_versao where pesquisa_id = :p) as tem_formulario,
                    fim >= (now() at time zone 'America/Fortaleza')::date as no_prazo
             from pesquisa where id = :p
             """,
@@ -243,6 +254,8 @@ def mudar_situacao(pesquisa_id: UUID, dados: MudancaSituacao, usuario: Usuario, 
         )
         if not pronta["tem_municipio"]:
             raise HTTPException(409, "Inclua pelo menos um município antes de iniciar a coleta.")
+        if not pronta["tem_formulario"]:
+            raise HTTPException(409, "Publique o formulário antes de iniciar a coleta.")
         if not pronta["no_prazo"]:
             raise HTTPException(409, "O período da pesquisa já terminou. Ajuste as datas antes de iniciar.")
     executar(

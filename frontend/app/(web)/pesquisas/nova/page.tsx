@@ -88,12 +88,17 @@ export default function NovaPesquisa() {
       {passo === 3 && (
         <Cartao titulo="Formulário">
           <p>
-            A pesquisa foi criada como rascunho. A montagem do formulário chega na próxima fase do protótipo; por enquanto,
-            você já pode conferir os dados, as metas e a equipe.
+            A pesquisa foi criada como rascunho. Agora monte o formulário: escreva as perguntas no construtor ou importe um
+            arquivo Markdown. A coleta só pode começar depois que a coordenação publicar a primeira versão.
           </p>
-          <Link href={`/pesquisas/${id}`} className={`mt-5 ${ESTILO_BOTAO.primario}`}>
-            Ver a pesquisa
-          </Link>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link href={`/pesquisas/${id}/formulario`} className={ESTILO_BOTAO.primario}>
+              Montar o formulário
+            </Link>
+            <Link href={`/pesquisas/${id}`} className={ESTILO_BOTAO.secundario}>
+              Ver a pesquisa
+            </Link>
+          </div>
         </Cartao>
       )}
     </>

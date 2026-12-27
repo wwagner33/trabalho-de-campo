@@ -15,6 +15,7 @@ export type Pesquisa = Dados & {
   meta_total: number;
   equipe: Membro[] | null;
   chave_publica: string | null;
+  formulario: { versao: number | null; tem_rascunho: boolean };
 };
 
 export const PAPEIS: Record<Papel, string> = {

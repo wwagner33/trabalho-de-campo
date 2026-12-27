@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { CamposPesquisa } from "@/components/web/CamposPesquisa";
 import { Equipe } from "@/components/web/Equipe";
 import { EscolherLocalidades } from "@/components/web/Localidades";
 import { MapaCeara } from "@/components/web/MapaCeara";
-import { Botao, Cartao, Erro, Selo, useAcao, useDados } from "@/components/web/ui";
+import { Botao, Cartao, ESTILO_BOTAO, Erro, Selo, useAcao, useDados } from "@/components/web/ui";
 import { api } from "@/lib/api";
 import { dataBr, metaValida, type Dados, type Meta, type Pesquisa, type Situacao } from "@/lib/pesquisas";
 
@@ -198,7 +199,17 @@ export default function PaginaPesquisa() {
       )}
 
       <Cartao titulo="Formulário">
-        <p>A montagem do formulário chega na próxima fase do protótipo.</p>
+        <p>
+          {p.formulario.versao
+            ? `Versão publicada: ${p.formulario.versao}.`
+            : p.formulario.tem_rascunho
+              ? "Em montagem: ainda não há versão publicada."
+              : "Ainda não montado."}
+          {p.situacao === "rascunho" && !p.formulario.versao && " A coleta só pode começar depois da primeira publicação."}
+        </p>
+        <Link href={`/pesquisas/${id}/formulario`} className={`mt-4 ${ESTILO_BOTAO.primario}`}>
+          {p.papel === "campo" ? "Ver formulário" : p.formulario.tem_rascunho ? "Abrir formulário" : "Montar formulário"}
+        </Link>
       </Cartao>
     </>
   );

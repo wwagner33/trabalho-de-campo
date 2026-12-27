@@ -1,6 +1,7 @@
 -r requirements.txt
 uvicorn==0.40.0
-pytest==9.0.2
+pytest==9.0.3
 ruff==0.14.10
 pip-audit==2.10.0
-python-dotenv==1.2.1
+python-dotenv==1.2.5
+pypdf==7.4.2

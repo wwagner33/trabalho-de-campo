@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 
 from app.banco import executar, linha, motor
-from tests.conftest import Pessoa, email_novo
+from tests.conftest import FORMULARIO, Pessoa, email_novo, publicar_formulario, salvar_formulario
 
 CAUCAIA, BREJO_SANTO, MARANGUAPE = 2303709, 2302503, 2307700
 METAS = [{"codigo": CAUCAIA, "meta": 100}, {"codigo": BREJO_SANTO, "meta": 50}, {"codigo": MARANGUAPE, "meta": 20}]
@@ -89,6 +89,9 @@ def test_ciclo_de_situacoes(pesquisadora):
     assert mudar("em_coleta") == 409  # sem município
     pesquisadora.ok("PUT", f"{p}/municipios", {"municipios": METAS})
     assert mudar("arquivada") == 409
+    r = pesquisadora.chamar("POST", f"{p}/situacao", {"situacao": "em_coleta"})
+    assert (r.status_code, r.json()["detail"]) == (409, "Publique o formulário antes de iniciar a coleta.")
+    publicar_formulario(pesquisadora, p)
     assert mudar("em_coleta") == 200
     assert pesquisadora.chamar("DELETE", p).status_code == 409
     assert pesquisadora.chamar("PUT", f"{p}/municipios", {"municipios": []}).status_code == 409
@@ -100,6 +103,7 @@ def test_ciclo_de_situacoes(pesquisadora):
 
 def test_fim_do_periodo_encerra_e_pode_ser_prorrogado(pesquisadora):
     p = f"/pesquisas/{nova(pesquisadora)}"
+    publicar_formulario(pesquisadora, p)
     pesquisadora.ok("POST", f"{p}/situacao", {"situacao": "em_coleta"})
     # Dois dias de folga: o teste não depende do fuso do computador.
     pesquisadora.ok("PATCH", p, dados(inicio="2026-01-01", fim=str(date.today() - timedelta(days=2))))
@@ -171,6 +175,24 @@ NA_PESQUISA = {
     "remover membro": ("DELETE", "/membros/{alvo}", None, {"coordenador"}),
     "iniciar coleta": ("POST", "/situacao", {"situacao": "em_coleta"}, {"coordenador"}),
     "excluir": ("DELETE", "", None, {"coordenador"}),
+    "ver formulário": ("GET", "/formulario", None, {"coordenador", "pesquisador", "campo"}),
+    "salvar rascunho": ("PUT", "/formulario", {"formulario": FORMULARIO, "revisao": 0}, {"coordenador", "pesquisador"}),
+    "publicar formulário": ("POST", "/formulario/publicar", {"revisao": 1}, {"coordenador"}),
+    "ver versão": ("GET", "/formulario/versoes/1", None, {"coordenador", "pesquisador", "campo"}),
+    "exportar versão": (
+        "GET",
+        "/formulario/exportar?formato=pdf&versao=1",
+        None,
+        {"coordenador", "pesquisador", "campo"},
+    ),
+    "exportar rascunho": ("GET", "/formulario/exportar?formato=md", None, {"coordenador", "pesquisador"}),
+}
+# O que precisa existir antes da ação (feito pela coordenação).
+PREPARO = {
+    "publicar formulário": salvar_formulario,
+    "ver versão": publicar_formulario,
+    "exportar versão": publicar_formulario,
+    "iniciar coleta": publicar_formulario,
 }
 
 
@@ -190,6 +212,8 @@ def test_matriz_na_pesquisa(papeis, fabrica_alvo, papel, acao):
         convidado = coordenacao.ok("POST", f"{p}/membros", convite)["usuario_id"]
     if corpo == "novo":
         corpo = {"email": email_novo(), "papel": "campo", "nome": "Nova Fictícia"}
+    if acao in PREPARO:
+        PREPARO[acao](coordenacao, p)
     rota = p + sufixo.format(alvo=fabrica_alvo.id, convidado=convidado)
     r = papeis[papel].chamar(metodo, rota, corpo)
     if papel in permitidos:
@@ -252,7 +276,9 @@ def test_toda_rota_tem_dono(cliente):
         for metodo in metodos:
             for nome in ("pesquisa_id", "membro_id", "usuario_id"):
                 rota = rota.replace(f"{{{nome}}}", str(uuid4()))
-            r = cliente.request(metodo.upper(), rota.replace("{solicitacao_id}", "1"))
+            for nome in ("solicitacao_id", "numero"):
+                rota = rota.replace(f"{{{nome}}}", "1")
+            r = cliente.request(metodo.upper(), rota)
             assert r.status_code == 401, f"{metodo} {curta}: {r.status_code}"
 
 

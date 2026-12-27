@@ -14,6 +14,9 @@ ACOES_NA_PESQUISA: dict[str, frozenset[str]] = {
     "gerir_equipe": frozenset({COORDENADOR}),
     "mudar_situacao": frozenset({COORDENADOR}),
     "excluir": frozenset({COORDENADOR}),
+    "ver_formulario": frozenset({COORDENADOR, PESQUISADOR, CAMPO}),
+    "editar_formulario": frozenset({COORDENADOR, PESQUISADOR}),
+    "publicar_formulario": frozenset({COORDENADOR}),
 }
 
 
