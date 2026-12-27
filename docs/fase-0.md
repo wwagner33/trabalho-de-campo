@@ -18,7 +18,8 @@ A base do projeto está pronta, testada e **publicada em <https://trabalho-de-ca
 | 3 | Supabase em São Paulo, PostGIS, cadastro público desativado, migração inicial | Concluída: projeto `trabalho-de-campo` criado; PostGIS e migração aplicados e verificados; cadastro público desligado pelo coordenador (27/12/2026) |
 | 4 | Aplicativo de prova (instalação, sem rede, 100 registros, 10 fotos, GPS, biometria, reinício) | Concluído e testado em emulação; **aguarda os aparelhos** (`testes/dispositivos.md`) |
 | 5 | Medição da partida a frio | Concluída na Vercel: bibliotecas científicas em 2,6 s na primeira carga de um processo e 0 s depois (ADR 0004) |
-| 6 | Registros de decisão | ADR 0001 a 0004 |
+| 6 | Registros de decisão | ADR 0001 a 0005 |
+| 7 | Logotipo e aviso sem internet (acrescentados em 27/12/2026) | Concluídos: ícones do aplicativo e cabeçalho gerados do logotipo oficial (`scripts/gerar_icones.py`, original em `docs/identidade/`); aviso que aparece toda vez que a coleta abre ou fica sem internet (D21) |
 
 ## Critérios de aceite
 
@@ -35,7 +36,7 @@ A base do projeto está pronta, testada e **publicada em <https://trabalho-de-ca
 |---|---|
 | Testes unitários do frontend (PIN, biometria, imagens, plataforma, relatório, contraste das cores) | 23 aprovados |
 | Testes do backend (saúde, prefixo `/api/v1`, documentação, diagnósticos) | 5 aprovados |
-| Testes de ponta a ponta (celular Android emulado, rede desligada) | 13 aprovados, incluindo a garantia de que respostas da API não ficam guardadas no aparelho |
+| Testes de ponta a ponta (celular Android emulado, rede desligada) | 14 aprovados, incluindo a garantia de que respostas da API não ficam guardadas no aparelho e o aviso sem internet |
 | Lint e tipos (ESLint, TypeScript, Ruff) | Sem erros |
 | Auditoria de dependências | Frontend: 0 vulnerabilidades. Backend: 1 exceção registrada (Pillow, sem correção publicada; ver `seguranca.md`) |
 | Contraste das cores (WCAG 2.2 AA) | Todos os pares de texto usados ≥ 4,5:1; bordas ≥ 3:1 |
@@ -52,11 +53,15 @@ As duas primeiras execuções da CI no GitHub falharam no mesmo teste de ponta a
 
 Observação para a Fase 2: o Chrome grava o IndexedDB, por padrão, com durabilidade "relaxada", o que é suficiente num desligamento normal, mas pode perder a última gravação numa queda brusca de energia. Para os formulários coletados, a Fase 2 deve usar transações com durabilidade estrita.
 
+### Decisão sobre a plataforma da coleta (27/12/2026)
+
+Depois de comparar a PWA com Electron e com aplicativos nativos, o coordenador decidiu manter a coleta na web e torná-la o mais segura possível (ADR 0005, decisões D19 a D24). O aviso sem internet já foi implantado nesta fase; a cópia de segurança cifrada e a cifra dos dados no aparelho entram na Fase 3.
+
 ## O que falta para encerrar a Fase 0
 
 1. **Aparelhos:** seguir `testes/dispositivos.md` nos 3 Android, a partir de <https://trabalho-de-campo-ten.vercel.app/coleta>, e enviar os resultados compartilhados pelo aplicativo.
 2. **Integração contínua:** conferir, na aba *Actions* do repositório, que a execução do commit de correção do teste terminou com os três trabalhos (API, Interface e Ponta a ponta) em verde.
-3. **Confirmar** a decisão D10 (nenhum projeto Supabase apagado) e enviar o logotipo original do CCTERRA (Fase 1).
+3. ~~Decisão D10 e logotipo~~ — o coordenador informou a exclusão dos projetos dispensáveis e enviou o logotipo, já aplicado (27/12/2026).
 
 ## Próxima fase
 

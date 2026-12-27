@@ -17,6 +17,7 @@ import {
   type Resultados,
   type Situacao,
 } from "@/lib/testes-aparelho";
+import { AvisoSemInternet } from "./AvisoSemInternet";
 import { Botao, CartaoTeste } from "./CartaoTeste";
 import { ConfigurarProtecao, type ConfigTrava } from "./Protecao";
 import { Trava, type MetodoDesbloqueio } from "./Trava";
@@ -435,6 +436,8 @@ export default function AppColeta() {
           <p className="font-bold">Use somente dados fictícios.</p>
           <ControleTamanhoLetra />
         </div>
+
+        <AvisoSemInternet online={online} />
 
         {aviso && (
           <p role="status" className="rounded-cartao bg-verde/15 p-3 font-bold text-verde-texto">

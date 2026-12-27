@@ -1,13 +1,13 @@
+import Image from "next/image";
 import Link from "next/link";
+import marca from "./marca-ccterra.png";
 import { ControleTamanhoLetra } from "./TamanhoLetra";
 
 export function Marca() {
+  // Logotipo do Projeto Cientista Chefe Terra. Decorativo: o link ao redor já tem nome acessível.
+  // Importado estaticamente: vai para /_next/static e fica guardado para uso sem internet.
   return (
-    <span aria-hidden="true" className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-sol">
-      <svg viewBox="0 0 24 24" className="size-6" fill="#872F12">
-        <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
-      </svg>
-    </span>
+    <Image src={marca} alt="" width={40} height={40} unoptimized priority className="size-10 shrink-0 rounded-full" />
   );
 }
 

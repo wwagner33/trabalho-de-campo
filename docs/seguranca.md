@@ -16,6 +16,7 @@ Complementa a seção 8.1 do plano. Atualizar a cada fase.
 | Desbloqueio por biometria do aparelho (WebAuthn, verificação do usuário obrigatória) | `frontend/lib/webauthn.ts` |
 | Auditoria automática de dependências na integração contínua (`pip-audit`, `npm audit`) | `.github/workflows/ci.yml` |
 | Nenhum segredo no repositório; modelo de variáveis em `.env.example` | raiz |
+| Aviso toda vez que a coleta abre ou fica sem internet, orientando a não limpar os dados do navegador e a salvar a cópia de segurança (D21) | `frontend/components/coleta/AvisoSemInternet.tsx` |
 
 ## Pendências que dependem do coordenador
 
@@ -30,5 +31,6 @@ Complementa a seção 8.1 do plano. Atualizar a cada fase.
 
 ## Limites conhecidos (por desenho)
 
-- A trava do aplicativo (PIN ou biometria) protege o uso do aparelho, mas **não cifra** os dados locais. A cifragem com a extensão PRF da WebAuthn está prevista como endurecimento opcional na Fase 6.
+- A trava do aplicativo (PIN ou biometria) protege o uso do aparelho, mas, na Fase 0, **não cifra** os dados locais. A cifra (AES-256-GCM, chave protegida pelo PIN e pela extensão PRF da WebAuthn) foi antecipada para a Fase 3 (D22, ADR 0005).
+- A limpeza dos dados do navegador pelo próprio usuário apaga o que ainda não foi enviado. Mitigação: aviso sem internet (D21, já implantado) e cópia de segurança cifrada com a chave pública da pesquisa (D20, Fase 3).
 - As rotas `/api/v1/diagnostico/*` são públicas na Fase 0 e não expõem dados. Serão restritas ou removidas na Fase 1.

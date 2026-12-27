@@ -35,17 +35,25 @@ def rodada(base: str) -> dict:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("base", help="Endereço da aplicação, ex.: https://trabalho-de-campo.vercel.app")
+    p = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    p.add_argument(
+        "base", help="Endereço da aplicação, ex.: https://trabalho-de-campo.vercel.app"
+    )
     p.add_argument("--rodadas", type=int, default=3)
-    p.add_argument("--espera", type=int, default=900, help="Segundos entre rodadas (padrão: 900)")
+    p.add_argument(
+        "--espera", type=int, default=900, help="Segundos entre rodadas (padrão: 900)"
+    )
     a = p.parse_args()
     base = a.base.rstrip("/")
     for i in range(1, a.rodadas + 1):
         print(f"Rodada {i}: {json.dumps(rodada(base), ensure_ascii=False)}", flush=True)
         if i < a.rodadas:
             time.sleep(a.espera)
-    print("Meta do plano: partida a frio até 3 s (3000 ms) na primeira requisição de um processo novo.")
+    print(
+        "Meta do plano: partida a frio até 3 s (3000 ms) na primeira requisição de um processo novo."
+    )
 
 
 if __name__ == "__main__":

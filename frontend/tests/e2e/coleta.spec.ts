@@ -20,9 +20,26 @@ function cartao(page: Page, titulo: string) {
   return page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: new RegExp(titulo) }) });
 }
 
-async function ficarSemInternet(context: BrowserContext, page: Page) {
+function avisoSemInternet(page: Page) {
+  return page.getByRole("dialog", { name: "Você está sem internet" });
+}
+
+// O aviso aparece toda vez que o aplicativo abre ou fica sem internet; a pessoa toca em "Entendi".
+async function fecharAviso(page: Page) {
+  await expect(avisoSemInternet(page)).toBeVisible();
+  await avisoSemInternet(page).getByRole("button", { name: "Entendi" }).click();
+  await expect(avisoSemInternet(page)).toBeHidden();
+}
+
+async function ficarSemInternet(context: BrowserContext, page: Page, { fechar = true } = {}) {
   await context.setOffline(true);
   await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+  if (fechar && new URL(page.url()).pathname === "/coleta") await fecharAviso(page);
+}
+
+async function recarregarSemInternet(page: Page) {
+  await page.reload();
+  await fecharAviso(page);
 }
 
 test("a página inicial mostra que o serviço de dados está funcionando", async ({ page }) => {
@@ -40,11 +57,30 @@ test("a API responde pelo mesmo endereço, sob /api/v1", async ({ request }) => 
 test("a coleta abre sem internet depois da primeira visita", async ({ page, context }) => {
   await abrirColetaComServiceWorker(page);
   await ficarSemInternet(context, page);
-  await page.reload();
+  await recarregarSemInternet(page);
   await expect(page.getByRole("heading", { name: "Teste do aparelho" })).toBeVisible();
   await expect(page.getByText("○ Sem internet")).toBeVisible();
   await expect(cartao(page, "Abre sem internet")).toContainText("Concluído");
   await expect(cartao(page, "Abre sem internet")).toContainText("Aberto sem internet");
+});
+
+test("o aviso de como não perder os dados aparece toda vez que fica sem internet", async ({ page, context }) => {
+  await abrirColetaComServiceWorker(page);
+  await expect(avisoSemInternet(page)).toBeHidden();
+  await ficarSemInternet(context, page, { fechar: false });
+  await expect(avisoSemInternet(page)).toContainText("Não limpe os dados do navegador");
+  await expect(avisoSemInternet(page)).toContainText("Salve uma cópia de segurança");
+  await fecharAviso(page);
+  // A faixa continua visível e reabre as orientações.
+  await page.getByRole("button", { name: "Como não perder os dados" }).click();
+  await fecharAviso(page);
+  // Volta a internet: some a faixa. Cai de novo: o aviso reaparece.
+  await context.setOffline(false);
+  await expect(page.getByRole("button", { name: "Como não perder os dados" })).toBeHidden();
+  await ficarSemInternet(context, page, { fechar: false });
+  await expect(avisoSemInternet(page)).toBeVisible();
+  // Ao abrir o aplicativo já sem internet, o aviso também aparece.
+  await recarregarSemInternet(page);
 });
 
 test("outra página, sem internet, mostra o aviso e o caminho para a coleta", async ({ page, context }) => {
@@ -150,7 +186,7 @@ test("confere os dados depois de 'reiniciar' (recarregar sem internet)", async (
   // Como a pessoa no campo: só reinicia depois de ver a confirmação de que a marca foi guardada.
   await expect(cartao(page, "Dados após reiniciar")).toContainText("Marcado em");
   await ficarSemInternet(context, page);
-  await page.reload();
+  await recarregarSemInternet(page);
   await page.getByRole("button", { name: "Já reiniciei: conferir" }).click();
   await expect(cartao(page, "Dados após reiniciar")).toContainText("continuam guardados 100 formulários");
 });

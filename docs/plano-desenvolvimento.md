@@ -9,13 +9,13 @@ lang: pt-BR
 
 | Item | Valor |
 |---|---|
-| Versão do plano | 0.2 (revisada pelo solicitante em 27/12/2026) |
-| Data | 27/12/2026 (versão 0.1: 26/12/2026) |
+| Versão do plano | 0.3 (27/12/2026: coleta mantida na web, com cópia de segurança cifrada e aviso sem internet; D19 a D24) |
+| Data | 27/12/2026 (versão 0.1: 26/12/2026; versão 0.2: 27/12/2026) |
 | Documento de origem | Definições da "Plataforma Trabalho em Campo" (arquivo de texto anexado) |
 | Alvo | Protótipo para o Ceará (184 municípios), equipe de até 10 pessoas, até 500 formulários por pesquisa |
-| Repositório | `wwagner33/trabalho-de-campo` (GitHub, privado; transferência para `Projeto-Cientista-Chefe-Terra` ao final) |
+| Repositório | `wwagner33/trabalho-de-campo` (GitHub, criado como público em 27/12/2026, embora a premissa P5 previsse privado; transferência para `Projeto-Cientista-Chefe-Terra` ao final) |
 | Publicação | Vercel (<https://trabalho-de-campo-ten.vercel.app>, região `gru1`) + Supabase (projeto `trabalho-de-campo`, região `sa-east-1`) |
-| Situação | Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>; aguardando validação nos aparelhos (ver `docs/fase-0.md`) |
+| Situação | Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>, com o logotipo do CCTERRA e o aviso sem internet; aguardando validação nos aparelhos (ver `docs/fase-0.md`) |
 
 **Como ler este documento.** As seções 1 a 4 explicam o que será construído e por quê. As seções 5 a 8 definem como. A seção 9 é o roteiro de execução, fase a fase, com critérios de aceite. A seção 11 lista o que depende do solicitante. A seção 13 indica como devolver o plano para execução.
 
@@ -81,7 +81,7 @@ Demonstrar, com uma pesquisa demonstrativa e uma equipe de até 10 pessoas, que 
 | D7 | Identidade visual | Baseada em <https://ccterra-site.vercel.app/> |
 | D8 | Formulários | Importação de Markdown; exportação em Markdown e PDF |
 | D9 | Critério prioritário | Simplicidade e facilidade de uso para quem usa a aplicação (equipe de campo e pesquisadores) desempatam qualquer decisão de interface (27/12/2026) |
-| D10 | Supabase (E1) | Um único projeto remoto, `trabalho-de-campo`, para prévia e demonstração; desenvolvimento com o Supabase local (Docker). Nenhum projeto existente é apagado (premissa adotada por falta de resposta explícita; confirmar) |
+| D10 | Supabase (E1) | Um único projeto remoto, `trabalho-de-campo`, para prévia e demonstração; desenvolvimento com o Supabase local (Docker). O coordenador informou ter apagado os projetos dispensáveis (27/12/2026); o executor não apaga projetos. Na mesma data, "Portuno API" e "Malha Fundiária" ainda constavam na organização do Supabase, inativos |
 | D11 | Repositório (E2) | Conta pessoal durante o protótipo; transferência para a organização ao final |
 | D12 | Licença (E3) | GPL-3.0-or-later |
 | D13 | Domínio (E4) | Endereço da Vercel |
@@ -90,6 +90,12 @@ Demonstrar, com uma pesquisa demonstrativa e uma equipe de até 10 pessoas, que 
 | D16 | Execução (E7) | Desenvolvimento local no computador do solicitante. A Fase 0 foi construída no ambiente em nuvem do Claude, porque o chat não estava ligado ao computador; o resultado é o mesmo repositório |
 | D17 | Aparelhos de teste | 3 aparelhos Android. Sem iPhone/iPad por ora: o código segue compatível com iOS, e a validação em iOS fica pendente (risco R1 aberto para iOS) |
 | D18 | Administrador inicial | wwagner@virtual.ufc.br |
+| D19 | Plataforma da coleta (27/12/2026) | Continua **web** (PWA instalada na tela inicial), sem aplicativo nativo. O Electron foi descartado por gerar apenas aplicativos de computador; o empacotamento nativo (Capacitor com SQLite cifrado) permanece somente como contingência do risco R1 (ADR 0005) |
+| D20 | Cópia de segurança manual | Botão **Salvar cópia de segurança** na coleta: gera um ou mais arquivos (até 50 MB cada) com os formulários, as mídias e um resumo; cada arquivo é cifrado com a chave pública da pesquisa e só pode ser aberto pelo servidor, na importação feita pela interface web (seção 6.3.8) |
+| D21 | Aviso sem internet | Toda vez que a coleta abre ou fica sem internet, uma janela explica como não perder os dados (não limpar os dados do navegador, não desinstalar, salvar a cópia de segurança, abrir o aplicativo quando a internet voltar); uma faixa permanece visível enquanto durar a falta de conexão. Implantado já na Fase 0 |
+| D22 | Cifra dos dados no aparelho | Formulários e mídias gravados cifrados (AES-256-GCM, WebCrypto). A chave de dados é protegida por uma chave derivada do PIN e, onde houver suporte, por uma chave obtida da biometria (extensão PRF da WebAuthn). Antecipada da Fase 6 para a Fase 3 |
+| D23 | Gravação durável | Transações com durabilidade estrita para formulários e mídias; pedido de armazenamento persistente; cada formulário só é dado como entregue após a confirmação do servidor |
+| D24 | Par de chaves por pesquisa | Gerado no cadastro da pesquisa (Fase 1). A chave pública segue com a pesquisa baixada para o aparelho; a chave privada fica no servidor, cifrada com um segredo da aplicação |
 
 ### 2.3 Premissas adotadas (confirmar ou corrigir na revisão)
 
@@ -525,6 +531,7 @@ O formulário nasce como rascunho. **Publicar** cria a versão 1, imutável. Qua
 - Antes de criar um formulário ou anexar uma mídia, o aplicativo verifica o limite de formulários não sincronizados (padrão 100) e o espaço efetivamente disponível, e solicita ao navegador armazenamento persistente.
 - Fotos são redimensionadas (lado maior de 2.000 px) e comprimidas antes de gravar. Os limites da especificação (imagem 10 MB, vídeo 20 MB, áudio 10 MB) são conferidos no aparelho e novamente no servidor.
 - Os dados sincronizados permanecem no aparelho até o encerramento da pesquisa; depois disso, com tudo enviado, são expurgados mediante aviso.
+- Formulários e mídias são gravados **cifrados** (D22) e em transações com **durabilidade estrita** (D23): o navegador só confirma a gravação depois de escrevê-la no armazenamento, o que protege a última gravação numa queda brusca de energia.
 
 #### 6.3.3 Preenchimento
 
@@ -586,7 +593,7 @@ A retificação cria uma nova revisão, com motivo obrigatório. O formulário p
 
 - **Sessão duradoura**: após a entrada inicial, a sessão é renovada automaticamente; e-mail e senha não são pedidos de novo enquanto o aparelho não for revogado.
 - **Bloqueio local**: a abertura do aplicativo exige a biometria do aparelho, por meio da API WebAuthn com verificação do usuário, ou um PIN de seis dígitos como alternativa sempre disponível.
-- **Limite a declarar**: sem rede, o servidor não pode conferir a prova biométrica. Nesse caso o desbloqueio funciona como trava do aplicativo, não como garantia criptográfica. A extensão PRF do WebAuthn permite derivar da chave de acesso (desbloqueada por biometria) uma chave para cifrar os dados locais. Segundo levantamento de dezembro de 2026, ela funciona no Android (Chrome, com o Gerenciador de Senhas do Google) e no iOS/iPadOS com Safari 18 ou superior (Chaves do iCloud), com variações entre provedores; a própria fonte recomenda tratá-la como recurso opcional, sempre com alternativa (DELITZ, 2025). Seu uso fica como endurecimento opcional da Fase 6.
+- **Limite a declarar**: sem rede, o servidor não pode conferir a prova biométrica. Nesse caso o desbloqueio funciona como trava do aplicativo, não como garantia criptográfica. A extensão PRF do WebAuthn permite derivar da chave de acesso (desbloqueada por biometria) uma chave para cifrar os dados locais. Segundo levantamento de dezembro de 2026, ela funciona no Android (Chrome, com o Gerenciador de Senhas do Google) e no iOS/iPadOS com Safari 18 ou superior (Chaves do iCloud), com variações entre provedores; a própria fonte recomenda tratá-la como recurso opcional, sempre com alternativa (DELITZ, 2025). Por decisão de 27/12/2026 (D22), ela é usada na Fase 3 onde houver suporte, sempre com o PIN como alternativa.
 - **Aparelho habilitado**: a API só aceita envios de aparelhos registrados e não revogados, vinculados ao usuário que os habilitou.
 - **Revogação**: o administrador ou o próprio usuário pode revogar um aparelho; a partir daí ele não sincroniza e a sessão é encerrada no contato seguinte. O apagamento dos dados locais nesse contato é uma opção explícita da revogação.
 - O funcionamento do desbloqueio biométrico **sem rede** em Android e iOS é objeto de prova de conceito na Fase 0; se falhar em alguma plataforma, o PIN passa a ser o mecanismo padrão nela.
@@ -600,6 +607,20 @@ A retificação cria uma nova revisão, com motivo obrigatório. O formulário p
 | Envio com o aplicativo fechado | Possível como melhoria futura (sincronização em segundo plano) | Não disponível; envio apenas com o aplicativo aberto |
 | Gravação de áudio | Formato WebM/Opus | Formato MP4/AAC; o servidor aceita ambos |
 | Versões mínimas | Chrome atual, Android 10 ou superior | iOS/iPadOS 17 ou superior (recomendado 18) |
+
+#### 6.3.8 Aviso sem internet e cópia de segurança manual
+
+**Aviso sem internet (D21).** Toda vez que o aplicativo abre ou fica sem internet, aparece uma janela com quatro orientações em linguagem simples: não limpar os dados do navegador, não desinstalar o aplicativo antes do envio, salvar a cópia de segurança e abrir o aplicativo quando a internet voltar. A janela fecha com um toque em **Entendi**; uma faixa permanece na tela enquanto durar a falta de conexão e reabre as orientações. A versão da Fase 0 já está publicada e coberta por teste automatizado.
+
+**Cópia de segurança (D20).**
+
+- O botão **Salvar cópia de segurança** gera um ou mais arquivos (até 50 MB cada, por causa das fotos), com os formulários ainda não confirmados pelo servidor, as mídias e um resumo (quantidade de formulários e soma de verificação SHA-256).
+- Cada arquivo recebe uma chave aleatória (AES-256-GCM), protegida com a chave pública da pesquisa (RSA-OAEP, 3.072 bits, D24). A chave privada não sai do servidor: o pesquisador não precisa de senha, e um arquivo extraviado não expõe os entrevistados, como pede o dever de segurança da LGPD (BRASIL, 2018, art. 46).
+- No Android, o arquivo vai para a pasta de downloads ou para o menu de compartilhamento; no iPhone/iPad, para o app Arquivos pelo menu de compartilhamento.
+- A importação é feita na interface web pelo coordenador ou pelo próprio pesquisador: o servidor decifra, confere a soma, valida cada formulário e grava sem duplicar (identificador único por formulário). Arquivos de outra pesquisa ou adulterados são recusados com mensagem clara.
+- O aplicativo mostra quantos formulários aguardam envio e sugere salvar a cópia depois de 20 formulários ou de 24 horas sem sincronizar (valores ajustáveis pelo coordenador).
+
+**Limites que permanecem.** Se a pessoa limpar os dados do navegador antes de enviar e sem ter salvo a cópia, os dados se perdem; o aviso e a cópia existem para reduzir esse risco. Um aparelho desbloqueado nas mãos de outra pessoa, com o aplicativo aberto, continua vulnerável; o bloqueio automático após inatividade reduz essa janela.
 
 ### 6.4 Monitoramento
 
@@ -711,7 +732,9 @@ Todas as combinações de texto adotadas atendem ao nível AA das WCAG 2.2: cont
 | Arquivo malicioso | Lista de tipos permitidos; conferência de tipo real e tamanho no servidor; anexos sempre entregues como download |
 | Injeção de SQL ou de scripts | Consultas parametrizadas; validação de entrada (Pydantic); rótulos em Markdown renderizados sem HTML bruto; política de segurança de conteúdo (CSP) e demais cabeçalhos recomendados no guia de PWA do Next.js (VERCEL, 2026g) |
 | Sequestro de sessão | HTTPS em tudo; tokens de curta duração com renovação; CSP restritiva; revogação de dispositivo |
-| Perda ou roubo do aparelho | Bloqueio por biometria ou PIN; revogação remota; sincronização o mais cedo possível; cifragem local como endurecimento (Fase 6) |
+| Perda ou roubo do aparelho | Bloqueio por biometria ou PIN, também após inatividade; dados locais cifrados (D22); revogação remota; sincronização o mais cedo possível |
+| Perda dos dados no aparelho (limpeza, desinstalação, troca) | Aviso sem internet (D21); gravação durável e armazenamento persistente (D23); cópia de segurança manual (D20) |
+| Extravio de um arquivo de cópia de segurança | Arquivo cifrado com a chave pública da pesquisa; só o servidor o abre (D20, D24) |
 | Execução de código arbitrário no servidor | Nenhum script de usuário roda no servidor (decisão D2) |
 | Perda de dados no servidor | Exportação semanal cifrada do banco por tarefa automática; revisões somente por inserção; cópia local nos aparelhos até o encerramento |
 | Vazamento de segredos | Segredos apenas em variáveis de ambiente da Vercel; `.env.example` sem valores; varredura de segredos no GitHub |
@@ -832,6 +855,7 @@ Entregas:
 4. **Aplicativo de prova** (PWA mínima) que: instala-se no Android e no iOS; abre sem rede; grava e relê 100 registros e 10 fotos no IndexedDB; obtém a posição do GPS sem rede; desbloqueia por biometria sem rede; conserva os dados depois de o aparelho ser reiniciado. A persistência prolongada no iOS (mais de 7 dias) é observada em paralelo durante as Fases 1 a 3.
 5. Medição da partida a frio da API com pandas, SciPy e Matplotlib importados.
 6. Registros de decisão (ADR) com os resultados e, se necessário, acionamento das contingências de R1 e R2.
+7. Logotipo do CCTERRA nos ícones e no cabeçalho, e aviso sem internet (D21), acrescentados em 27/12/2026.
 
 Critérios de aceite:
 
@@ -849,7 +873,7 @@ Entregas:
 1. Tokens de identidade (cores, tipografia, raios), componentes básicos, cabeçalho, navegação, controle de tamanho da letra e tela de entrada (seção 7).
 2. Autenticação: entrada e saída; convites e redefinição de senha por link de uso único; segundo fator (TOTP) opcional para administradores e coordenadores.
 3. Usuários: lista, convite, desativação; solicitação de perfil de pesquisador; configuração do aceite automático ou manual.
-4. Pesquisas: assistente de criação (o passo do formulário fica provisório até a Fase 2), situações, edição, encerramento e arquivamento.
+4. Pesquisas: assistente de criação (o passo do formulário fica provisório até a Fase 2), situações, edição, encerramento e arquivamento; geração do par de chaves de cada pesquisa (D24).
 5. Carga dos 184 municípios do Ceará com geometria, a partir da API de malhas do IBGE (IBGE, 2026), e versão simplificada da malha para o mapa.
 6. Auditoria das ações administrativas.
 7. Testes automatizados de toda a matriz de permissões (seção 5.6).
@@ -896,9 +920,11 @@ Entregas:
 4. Retificação com motivo e histórico de revisões.
 5. Relatório de campo digitado ou anexado (PDF, DOCX, TXT).
 6. Limite de pendências e verificação de espaço; expurgo após o encerramento da pesquisa.
-7. **Exportação de emergência**: as pendências do aparelho podem ser salvas em um único arquivo e entregues ao coordenador, que as importa pela interface web. Cobre o caso de um aparelho que não consegue sincronizar antes de ser devolvido ou trocado.
+7. **Cópia de segurança manual** (D20, seção 6.3.8): botão **Salvar cópia de segurança**, arquivos cifrados com a chave da pesquisa e importação pela interface web. Cobre também o aparelho que não consegue sincronizar antes de ser devolvido ou trocado.
 8. Revogação de aparelhos.
 9. Testes ponta a ponta com a rede desligada (Playwright) e roteiro manual em aparelhos reais.
+10. Cifra dos dados locais com chave protegida pelo PIN e pela biometria (D22) e gravação durável (D23).
+11. Aviso sem internet completo (D21), com a contagem de formulários pendentes.
 
 Critérios de aceite:
 
@@ -907,6 +933,8 @@ Critérios de aceite:
 - [ ] Arquivos acima dos limites são recusados com mensagem clara.
 - [ ] A retificação exibe data, hora, autor e motivo; a revisão anterior é preservada.
 - [ ] Um aparelho revogado não sincroniza.
+- [ ] Uma cópia de segurança salva em modo avião e importada pela web recupera todos os formulários, sem duplicatas; o arquivo não pode ser aberto sem o servidor.
+- [ ] Os formulários gravados no IndexedDB não são legíveis sem o desbloqueio do aplicativo.
 - [ ] Coleta iniciada fora do período é recusada; formulário coletado dentro do período é aceito até 7 dias depois do fim (P9).
 - [ ] O roteiro de dispositivos é aprovado em Android e em iOS.
 
@@ -988,11 +1016,11 @@ Critérios de aceite:
 
 | # | Risco | Prob. | Impacto | Mitigação | Contingência |
 |---|---|:---:|:---:|---|---|
-| R1 | A coleta offline no iOS não ser confiável (dados apagados, câmera, GPS ou biometria com falhas) | Média | Alto | Instalação obrigatória na tela inicial; prova de conceito na Fase 0; alertas de pendências; exportação de emergência | Empacotar a mesma interface com Capacitor e distribuir por TestFlight, ou restringir o piloto ao Android |
+| R1 | A coleta offline no iOS não ser confiável (dados apagados, câmera, GPS ou biometria com falhas) | Média | Alto | Instalação obrigatória na tela inicial; prova de conceito na Fase 0; alertas de pendências; aviso sem internet; cópia de segurança cifrada | Empacotar a mesma interface com Capacitor e SQLite cifrado e distribuir por TestFlight (ADR 0005), ou restringir o piloto ao Android |
 | R2 | Vercel Services instável ou indisponível no plano Hobby (funcionando desde 27/12/2026) | Baixa | Médio | Prova de conceito na Fase 0 | Dois projetos Vercel (interface e API) com CORS restrito ao domínio da interface |
 | R3 | Partida a frio lenta da API Python | Média | Médio | Bibliotecas científicas carregadas só nas rotas de análise | Separar a análise em outro serviço Python |
 | R4 | Esgotar os limites gratuitos do Supabase (arquivos, pausa por inatividade) | Média | Alto | Compressão de fotos, vídeo restrito, cota visível, tarefa diária de atividade | Plano Pro do Supabase (US$ 25/mês) |
-| R5 | Perda de dados no aparelho (limpeza pelo usuário, remoção do ícone no iOS, troca de aparelho) | Média | Alto | Sincronização frequente; alertas; aviso antes de expurgos | Exportação de emergência das pendências |
+| R5 | Perda de dados no aparelho (limpeza pelo usuário, remoção do ícone no iOS, troca de aparelho) | Média | Alto | Sincronização frequente; aviso sem internet (D21); gravação durável (D23); aviso antes de expurgos | Cópia de segurança cifrada (D20), importada pela web |
 | R6 | Divergência da lógica condicional entre TypeScript e Python | Baixa | Alto | Casos de teste compartilhados | Validação no servidor como referência; rejeição explicada ao coletor |
 | R7 | Inserção de dados pessoais reais no protótipo | Média | Alto | Premissa P2; aviso "ambiente de demonstração" na interface | Exclusão dos dados e da chave de pseudonimização |
 | R8 | Mudança de limites ou termos das plataformas | Média | Médio | Conferência na Fase 0 e antes do piloto | Hospedagem institucional |
@@ -1022,7 +1050,9 @@ Código, testes, documentação, integração contínua, migrações e publicaç
 
 ### 11.3 Decisões tomadas na revisão (27/12/2026)
 
-As decisões em aberto E1 a E7 da versão 0.1 foram respondidas pelo solicitante e estão registradas como D10 a D16 na seção 2.2. A nota sobre E1 chegou incompleta ("Apagar o Portuno API e b"); adotou-se a opção (b) sem apagar nenhum projeto, porque a exclusão é definitiva e não foi confirmada. Para apagar o projeto "Portuno API", basta pedir explicitamente.
+As decisões em aberto E1 a E7 da versão 0.1 foram respondidas pelo solicitante e estão registradas como D10 a D16 na seção 2.2. A nota sobre E1 chegou incompleta ("Apagar o Portuno API e b"); adotou-se a opção (b) sem apagar nenhum projeto, porque a exclusão é definitiva e não foi confirmada. Em seguida, o coordenador informou ter apagado os projetos dispensáveis; o executor não apagou nenhum.
+
+Ainda em 27/12/2026, depois de comparar a PWA com Electron e com aplicativos nativos (ADR 0005), o solicitante decidiu manter a coleta na web e torná-la o mais segura possível, com cópia de segurança manual e aviso sem internet. As decisões estão registradas como D19 a D24 (seção 2.2) e detalhadas na seção 6.3.8.
 
 ---
 
@@ -1160,11 +1190,17 @@ Para documentação técnica online sem data de publicação, adota-se o ano de 
 
 AANENSEN, D. M. et al. EpiCollect: linking smartphones to web applications for epidemiology, ecology and community data collection. **PLoS ONE**, v. 4, n. 9, e6968, 2009. DOI: 10.1371/journal.pone.0006968.
 
+ANDROID DEVELOPERS. **Android developer verification**. Google, 2026. Disponível em: <https://developer.android.com/developer-verification/guides>.
+
+APPLE. **Enrollment**. Apple Developer, 2026. Disponível em: <https://developer.apple.com/support/enrollment/>.
+
 BRASIL. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD). **Diário Oficial da União**: Brasília, DF, 15 ago. 2018. Disponível em: <https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm>.
 
 BROOKE, J. SUS: a "quick and dirty" usability scale. In: JORDAN, P. W. et al. (ed.). **Usability evaluation in industry**. London: Taylor & Francis, 1996. p. 189-194.
 
 CAN I USE. **Background Sync API**. 2026. Disponível em: <https://caniuse.com/background-sync>.
+
+CAPACITOR COMMUNITY. **@capacitor-community/sqlite**. GitHub, 2026. Disponível em: <https://github.com/capacitor-community/sqlite>.
 
 CONSELHO NACIONAL DE SAÚDE (Brasil). Resolução nº 466, de 12 de dezembro de 2012. **Diário Oficial da União**: Brasília, DF, 13 jun. 2013.
 
@@ -1173,6 +1209,8 @@ CONSELHO NACIONAL DE SAÚDE (Brasil). Resolução nº 510, de 7 de abril de 2016
 DELITZ, V. **Passkeys & WebAuthn PRF for end-to-end encryption (2026)**. Corbado, 16 abr. 2025. Atualizado em 16 dez. 2026. Disponível em: <https://www.corbado.com/blog/passkeys-prf-webauthn>.
 
 DOBILITY. **12 innovations in mobile data collection technology for fieldwork**. SurveyCTO, 2026. Disponível em: <https://editor.surveycto.com/?p=31796>.
+
+ELECTRON. **What is Electron?** OpenJS Foundation, 2026. Disponível em: <https://electronjs.org/docs/>.
 
 EPICOLLECT5. **Epicollect5 user guide**. Oxford: Centre for Genomic Pathogen Surveillance, 2026. Disponível em: <https://docs.epicollect.net/>.
 
@@ -1237,3 +1275,5 @@ VERCEL. **Vercel Services**: run full stack on Vercel. 30 jun. 2026. 2026f. Disp
 VERCEL. **How to build a Progressive Web Application (PWA) with Next.js**. Next.js Docs, atualizado em 23 nov. 2026. 2026g. Disponível em: <https://nextjs.org/docs/app/guides/progressive-web-apps>.
 
 W3C. **Web Content Accessibility Guidelines (WCAG) 2.2**. W3C Recommendation, 5 out. 2023. Disponível em: <https://www.w3.org/TR/WCAG22/>.
+
+WEBKIT. **Updates to storage policy**. WebKit Blog, 2023. Disponível em: <https://webkit.org/?p=14403>.
