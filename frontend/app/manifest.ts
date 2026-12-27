@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Trabalho de Campo",
-    short_name: "Coleta",
+    short_name: "Coleta Terra",
     description: "Coleta de dados de pesquisas de campo, inclusive sem internet. Projeto Cientista Chefe Terra.",
     lang: "pt-BR",
     start_url: "/coleta",

@@ -30,7 +30,7 @@ export const TESTES: DefinicaoTeste[] = [
   { id: "instalado", titulo: "Instalado na tela inicial", instrucao: "Abra o aplicativo pelo ícone da tela inicial." },
   { id: "sem_rede", titulo: "Abre sem internet", instrucao: "Ative o modo avião, feche o aplicativo e abra de novo." },
   { id: "formularios", titulo: "Guarda 100 formulários", instrucao: "Toque no botão para gravar 100 formulários de teste." },
-  { id: "fotos", titulo: "Guarda 10 fotos", instrucao: "Tire ou escolha 10 fotos. Elas ficam só neste aparelho." },
+  { id: "fotos", titulo: "Guarda 10 fotos", instrucao: "Toque em Escolher da galeria e marque 10 fotos de uma vez, ou tire as fotos. Elas ficam só neste aparelho." },
   { id: "gps", titulo: "Localização sem internet", instrucao: "Em modo avião e ao ar livre, toque em Obter localização." },
   { id: "desbloqueio", titulo: "Desbloqueio sem internet", instrucao: "Em modo avião, bloqueie e desbloqueie o aplicativo." },
   { id: "reinicio", titulo: "Dados após reiniciar", instrucao: "Marque, reinicie o aparelho e depois confira." },

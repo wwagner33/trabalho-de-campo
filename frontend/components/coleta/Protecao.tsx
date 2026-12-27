@@ -11,7 +11,16 @@ export interface ConfigTrava {
 }
 
 /** Passo a passo para proteger o aplicativo: PIN obrigatório e, se o aparelho permitir, digital ou rosto. */
-export function ConfigurarProtecao({ aoConcluir, aoCancelar }: { aoConcluir: (c: ConfigTrava) => void; aoCancelar: () => void }) {
+export function ConfigurarProtecao({
+  aoGuardarPin,
+  aoConcluir,
+  aoCancelar,
+}: {
+  /** Chamado assim que o PIN é criado: a proteção já vale, mesmo que a digital falhe ou seja recusada. */
+  aoGuardarPin: (c: ConfigTrava) => Promise<void>;
+  aoConcluir: (c: ConfigTrava) => void;
+  aoCancelar: () => void;
+}) {
   const [etapa, setEtapa] = useState<"pin" | "biometria">("pin");
   const [pin, setPin] = useState("");
   const [repeticao, setRepeticao] = useState("");
@@ -27,6 +36,7 @@ export function ConfigurarProtecao({ aoConcluir, aoCancelar }: { aoConcluir: (c:
     setOcupado(true);
     try {
       const novo = await criarPin(pin);
+      await aoGuardarPin({ pin: novo });
       if (await biometriaDisponivel()) {
         setGuardado(novo);
         setEtapa("biometria");
@@ -55,12 +65,13 @@ export function ConfigurarProtecao({ aoConcluir, aoCancelar }: { aoConcluir: (c:
   if (etapa === "biometria") {
     return (
       <div className="space-y-3">
-        <p className="text-lg font-bold">Usar a digital ou o rosto para abrir?</p>
+        <p role="status" className="font-bold text-verde-texto">PIN salvo. O aplicativo já está protegido.</p>
+        <p className="text-lg font-bold">Usar também a digital ou o rosto para abrir?</p>
         <p>Assim você não precisa digitar o PIN toda vez. O PIN continua valendo.</p>
         {erro && <p role="alert" className="font-bold text-terra-600">{erro}</p>}
         <div className="flex flex-wrap gap-2">
           <Botao onClick={ativarBiometria} disabled={ocupado}>Sim, usar digital ou rosto</Botao>
-          <Botao variante="secundario" onClick={() => guardado && aoConcluir({ pin: guardado })}>Agora não</Botao>
+          <Botao variante="secundario" onClick={() => guardado && aoConcluir({ pin: guardado })}>Usar só o PIN</Botao>
         </div>
       </div>
     );

@@ -142,8 +142,8 @@ test("protege com PIN e desbloqueia sem internet", async ({ page, context }) => 
   await page.getByLabel("PIN", { exact: true }).fill("135790");
   await page.getByLabel("Repita o PIN").fill("135790");
   await page.getByRole("button", { name: "Salvar PIN" }).click();
-  const agoraNao = page.getByRole("button", { name: "Agora não" });
-  if (await agoraNao.isVisible().catch(() => false)) await agoraNao.click();
+  const soPin = page.getByRole("button", { name: "Usar só o PIN" });
+  if (await soPin.isVisible().catch(() => false)) await soPin.click();
   await expect(page.getByText("Proteção ativada com PIN.")).toBeVisible();
 
   await ficarSemInternet(context, page);
@@ -176,6 +176,28 @@ test("desbloqueia com biometria (autenticador virtual) sem internet", async ({ p
   await page.getByRole("button", { name: "Bloquear agora" }).click();
   await page.getByRole("button", { name: "Desbloquear com digital ou rosto" }).click();
   await expect(cartao(page, "Desbloqueio sem internet")).toContainText("Desbloqueado com digital ou rosto, sem internet");
+});
+
+test("o cartão 6 leva ao formulário do PIN, e o PIN fica salvo mesmo se a digital falhar", async ({ page, context }) => {
+  // Autenticador que existe, mas recusa a verificação: simula a digital que falha no aparelho.
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: false },
+  });
+  await abrirColetaComServiceWorker(page);
+  await cartao(page, "Desbloqueio sem internet").getByRole("button", { name: "Proteger o aplicativo primeiro" }).click();
+  await expect(page.getByLabel("PIN", { exact: true })).toBeInViewport();
+  await page.getByLabel("PIN", { exact: true }).fill("112233");
+  await page.getByLabel("Repita o PIN").fill("112233");
+  await page.getByRole("button", { name: "Salvar PIN" }).click();
+  await expect(page.getByText("PIN salvo. O aplicativo já está protegido.")).toBeVisible();
+  await expect(cartao(page, "Desbloqueio sem internet").getByRole("button", { name: "Bloquear agora" })).toBeVisible();
+  await page.getByRole("button", { name: "Sim, usar digital ou rosto" }).click();
+  await expect(page.getByText("Não foi possível ativar a digital ou o rosto")).toBeVisible();
+  // Ao reabrir, o aplicativo pede o PIN: a proteção foi gravada.
+  await page.reload();
+  await expect(page.getByLabel(/Digite o PIN/)).toBeVisible();
 });
 
 test("confere os dados depois de 'reiniciar' (recarregar sem internet)", async ({ page, context }) => {

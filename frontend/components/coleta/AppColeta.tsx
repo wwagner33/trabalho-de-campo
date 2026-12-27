@@ -76,6 +76,7 @@ export default function AppColeta() {
   const [erroFatal, setErroFatal] = useState("");
   const [trava, setTrava] = useState<ConfigTrava | null>(null);
   const [desbloqueado, setDesbloqueado] = useState(false);
+  const blocoProtecao = useRef<HTMLDivElement>(null);
   const [configurando, setConfigurando] = useState(false);
   const [resultados, setResultados] = useState<Resultados>({});
   const [contagens, setContagens] = useState<Contagens>({ registros: 0, fotos: 0, bytesFotos: 0, bytesOriginais: 0 });
@@ -174,6 +175,18 @@ export default function AppColeta() {
       await salvar("desbloqueio", "atencao", `Desbloqueado com ${nome}, mas com internet. Repita em modo avião.`);
   }
 
+  async function guardarPin(config: ConfigTrava) {
+    await gravarConfig("trava", config);
+    setTrava(config);
+    setDesbloqueado(true);
+  }
+
+  // O formulário do PIN fica no alto da tela; o cartão 6 leva a pessoa até ele.
+  function abrirProtecao() {
+    setConfigurando(true);
+    requestAnimationFrame(() => blocoProtecao.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
   async function aoProteger(config: ConfigTrava) {
     await gravarConfig("trava", config);
     setTrava(config);
@@ -241,7 +254,11 @@ export default function AppColeta() {
     }
     try {
       const c = await atualizarFotos();
-      const resumo = `${c.fotos} de ${META_FOTOS} fotos guardadas (${formatarBytes(c.bytesFotos)}; originais com ${formatarBytes(c.bytesOriginais)}).`;
+      let maiorLado = 0;
+      await banco().fotos.each((f) => {
+        maiorLado = Math.max(maiorLado, f.largura, f.altura);
+      });
+      const resumo = `${c.fotos} de ${META_FOTOS} fotos guardadas (${formatarBytes(c.bytesFotos)}; originais com ${formatarBytes(c.bytesOriginais)}; maior lado ${maiorLado} px).`;
       const problema = erros ? ` ${erros} foto(s) não puderam ser guardadas.` : "";
       await salvar("fotos", c.fotos >= META_FOTOS && !erros ? "ok" : erros ? "atencao" : "pendente", resumo + problema);
     } finally {
@@ -406,9 +423,16 @@ export default function AppColeta() {
         );
       case "desbloqueio":
         return trava ? (
-          <Botao onClick={() => setDesbloqueado(false)}>Bloquear agora</Botao>
+          <Botao
+            onClick={() => {
+              setConfigurando(false);
+              setDesbloqueado(false);
+            }}
+          >
+            Bloquear agora
+          </Botao>
         ) : (
-          <Botao variante="secundario" onClick={() => setConfigurando(true)}>Proteger o aplicativo primeiro</Botao>
+          <Botao variante="secundario" onClick={abrirProtecao}>Proteger o aplicativo primeiro</Botao>
         );
       case "reinicio":
         return (
@@ -437,6 +461,11 @@ export default function AppColeta() {
           <ControleTamanhoLetra />
         </div>
 
+        <p className="text-lg">
+          Nesta fase, o aplicativo é esta <strong>tela de teste</strong>: cada cartão, de 1 a 8, confere uma função que a coleta vai
+          usar no campo.
+        </p>
+
         <AvisoSemInternet online={online} />
 
         {aviso && (
@@ -445,14 +474,14 @@ export default function AppColeta() {
           </p>
         )}
 
-        {(!instalado || !trava) && (
+        {(!instalado || !trava || configurando) && (
           <section aria-labelledby="antes" className="space-y-3">
             <h2 id="antes" className="text-xl font-bold">Antes de ir a campo</h2>
             {!instalado && <Instalacao plataforma={plataforma} podeInstalar={Boolean(eventoInstalacao)} aoInstalar={instalar} />}
-            {!trava && (
-              <div className="rounded-cartao bg-white p-4 shadow-sm">
+            {(!trava || configurando) && (
+              <div ref={blocoProtecao} className="scroll-mt-4 rounded-cartao bg-white p-4 shadow-sm">
                 {configurando ? (
-                  <ConfigurarProtecao aoConcluir={aoProteger} aoCancelar={() => setConfigurando(false)} />
+                  <ConfigurarProtecao aoGuardarPin={guardarPin} aoConcluir={aoProteger} aoCancelar={() => setConfigurando(false)} />
                 ) : (
                   <div className="space-y-2">
                     <p className="text-lg font-bold">Proteja o aplicativo</p>
@@ -538,7 +567,9 @@ function Instalacao({ plataforma, podeInstalar, aoInstalar }: { plataforma: Plat
         </ol>
       ) : podeInstalar ? (
         <>
-          <p>O ícone aparecerá na tela inicial do aparelho.</p>
+          <p>
+            O ícone <strong>Coleta Terra</strong> aparece na tela inicial ou na lista de aplicativos (deslize a tela inicial para cima).
+          </p>
           <Botao onClick={aoInstalar}>Instalar o aplicativo</Botao>
         </>
       ) : (
@@ -549,7 +580,10 @@ function Instalacao({ plataforma, podeInstalar, aoInstalar }: { plataforma: Plat
           <li>
             Toque em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.
           </li>
-          <li>Abra o aplicativo pelo novo ícone e faça os testes por ele.</li>
+          <li>
+            Procure o ícone <strong>Coleta Terra</strong> na tela inicial ou na lista de aplicativos (deslize a tela inicial para cima)
+            e faça os testes por ele.
+          </li>
         </ol>
       )}
     </div>

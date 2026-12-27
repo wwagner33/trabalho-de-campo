@@ -8,12 +8,16 @@
 
 ## Roteiro rápido
 
+Nesta fase, o aplicativo é a **tela de teste**: cada cartão, de 1 a 8, confere uma função que a coleta vai usar no campo.
+
+**Quem já testou:** abra o aplicativo uma vez com internet para receber a versão nova e refaça só os itens pendentes.
+
 **Com internet**
 
 1. No Chrome, abra <https://trabalho-de-campo-ten.vercel.app/coleta>.
-2. Instale: **⋮ › Instalar aplicativo** (ou **Adicionar à tela inicial**). Confira se o ícone é o **logotipo do CCTERRA**.
+2. Instale: **⋮ › Instalar aplicativo** (ou **Adicionar à tela inicial**). O ícone **Coleta Terra**, com o logotipo do CCTERRA, vai para a tela inicial **ou para a lista de aplicativos** (deslize a tela inicial para cima).
 3. Feche o Chrome. A partir daqui, **abra sempre pelo ícone**.
-4. Toque em **Proteger o aplicativo**: crie um PIN de 6 números e ative a digital ou o rosto.
+4. No alto da tela, toque em **Proteger o aplicativo** e crie um PIN de 6 números. Aparece "PIN salvo"; depois, ative a digital ou o rosto, ou toque em **Usar só o PIN**.
 
 **Em modo avião**
 
@@ -21,7 +25,7 @@
    - Deve aparecer o aviso **"Você está sem internet"**, com as 4 orientações. Toque em **Entendi**.
    - A faixa amarela continua na tela; **Como não perder os dados** reabre o aviso.
 6. Toque em **Guardar 100 formulários**.
-7. Adicione **10 fotos**, tiradas na hora ou escolhidas da galeria.
+7. Toque em **Escolher da galeria** e marque **10 fotos de uma vez** (ou tire as fotos na hora).
 8. **Ao ar livre**, toque em **Obter localização**. A primeira leitura pode levar alguns minutos.
 9. Toque em **Bloquear agora** e desbloqueie com a digital ou o rosto. Depois, faça o mesmo com o PIN.
 10. Toque em **Marcar antes de reiniciar** e espere a mensagem **"Marcado em…"**.

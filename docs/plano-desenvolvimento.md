@@ -874,7 +874,11 @@ Entregas:
 2. Autenticação: entrada e saída; convites e redefinição de senha por link de uso único; segundo fator (TOTP) opcional para administradores e coordenadores.
 3. Usuários: lista, convite, desativação; solicitação de perfil de pesquisador; configuração do aceite automático ou manual.
 4. Pesquisas: assistente de criação (o passo do formulário fica provisório até a Fase 2), situações, edição, encerramento e arquivamento; geração do par de chaves de cada pesquisa (D24).
-5. Carga dos 184 municípios do Ceará com geometria, a partir da API de malhas do IBGE (IBGE, 2026), e versão simplificada da malha para o mapa.
+5. Carga dos 184 municípios do Ceará com geometria, a partir da API de malhas do IBGE (IBGE, 2026), e versão simplificada da malha para o mapa. Caminho estudado em 27/12/2026 na documentação da versão 4:
+   - **Contornos:** `GET /api/v4/malhas/estados/23?intrarregiao=municipio&qualidade=intermediaria&formato=application/vnd.geo+json` devolve, num só arquivo GeoJSON, os municípios do Ceará identificados pelo código do IBGE. Sem o parâmetro `formato` (ou o cabeçalho `Accept`), a resposta vem em SVG.
+   - **Nomes:** a API de malhas não traz os nomes; eles vêm da API de Localidades (`GET /api/v1/localidades/estados/23/municipios`), unidos aos contornos pelo código do IBGE.
+   - **Qualidade:** as malhas são simplificadas para visualização, em três níveis (`minima`, `intermediaria`, `maxima`); a `intermediaria` atende ao mapa de metas. Se algum uso exigir precisão de localização, devem-se usar os arquivos SHP originais do IBGE.
+   - **Atualização:** as malhas são revistas anualmente; a carga registra a data de obtenção e é repetida no início de cada pesquisa nova, se houver versão mais recente.
 6. Auditoria das ações administrativas.
 7. Testes automatizados de toda a matriz de permissões (seção 5.6).
 
@@ -1225,6 +1229,8 @@ HARRIS, P. A. et al. Research electronic data capture (REDCap): a metadata-drive
 HELVESTON, J. P. **Introducing {surveydown}**: a markdown-based framework for generating surveys with Quarto and shiny. 10 ago. 2024. Disponível em: <https://jhelvy.github.io/jhelvy_quarto/blog/2024-08-10-introducing-surveydown/index.html>.
 
 IBGE. **API de malhas geográficas**: versão 4. Rio de Janeiro: IBGE, 2026. Disponível em: <https://servicodados.ibge.gov.br/api/docs/malhas?versao=4>.
+
+IBGE. **API de localidades**: versão 1. Rio de Janeiro: IBGE, 2026. Disponível em: <https://servicodados.ibge.gov.br/api/docs/localidades>.
 
 KOBOTOOLBOX. **Welcome to KoboToolbox support**. 2026a. Disponível em: <https://support.kobotoolbox.org/welcome.html>.
 
