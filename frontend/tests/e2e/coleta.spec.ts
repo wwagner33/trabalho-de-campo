@@ -147,6 +147,8 @@ test("confere os dados depois de 'reiniciar' (recarregar sem internet)", async (
   await page.getByRole("button", { name: "Guardar 100 formulários" }).click();
   await expect(cartao(page, "Guarda 100 formulários")).toContainText("Concluído");
   await page.getByRole("button", { name: "Marcar antes de reiniciar" }).click();
+  // Como a pessoa no campo: só reinicia depois de ver a confirmação de que a marca foi guardada.
+  await expect(cartao(page, "Dados após reiniciar")).toContainText("Marcado em");
   await ficarSemInternet(context, page);
   await page.reload();
   await page.getByRole("button", { name: "Já reiniciei: conferir" }).click();

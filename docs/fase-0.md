@@ -13,7 +13,7 @@ A base do projeto está pronta, testada e **publicada em <https://trabalho-de-ca
 
 | # | Entrega (plano, seção 9.3) | Situação |
 |---|---|---|
-| 1 | Repositório com estrutura, README, `.env.example`, integração contínua e licença | Concluída. A proteção do ramo `main` em repositório privado exige plano pago do GitHub; no protótipo, vale a regra de trabalho da seção 9.1 |
+| 1 | Repositório com estrutura, README, `.env.example`, integração contínua e licença | Concluída. O repositório foi criado como **público**, embora o plano (P5) previsse privado; a escolha cabe ao coordenador. Não há segredos no código. Se permanecer público, a proteção do ramo `main` é gratuita (*Settings › Branches*); se passar a privado, vale a regra de trabalho da seção 9.1 |
 | 2 | Projeto na Vercel com dois serviços, região `gru1`, `/api/v1/saude` | Concluída: <https://trabalho-de-campo-ten.vercel.app> responde a página inicial, `/coleta`, o manifesto, o service worker e `/api/v1/saude` (região `gru1`) |
 | 3 | Supabase em São Paulo, PostGIS, cadastro público desativado, migração inicial | Concluída: projeto `trabalho-de-campo` criado; PostGIS e migração aplicados e verificados; cadastro público desligado pelo coordenador (27/12/2026) |
 | 4 | Aplicativo de prova (instalação, sem rede, 100 registros, 10 fotos, GPS, biometria, reinício) | Concluído e testado em emulação; **aguarda os aparelhos** (`testes/dispositivos.md`) |
@@ -46,10 +46,16 @@ A base do projeto está pronta, testada e **publicada em <https://trabalho-de-ca
 
 A leitura do service worker publicado mostrou que a configuração padrão do Serwist guardava no aparelho as respostas de `GET /api/...`. Na Fase 0 isso não expunha dados, mas a partir da Fase 1 a API devolverá dados das pesquisas. Foi acrescentada uma regra que envia toda chamada à API diretamente à rede, sem guardar a resposta; o que a coleta precisa sem internet continua sendo guardado pelo próprio aplicativo, no IndexedDB. Um teste de ponta a ponta garante o comportamento.
 
+### Integração contínua no GitHub
+
+As duas primeiras execuções da CI no GitHub falharam no mesmo teste de ponta a ponta ("confere os dados depois de 'reiniciar'"); os trabalhos da API e da Interface passaram. A causa estava no teste, e não no aplicativo: ele recarregava a página sem esperar a confirmação "Marcado em…", e no servidor do GitHub, mais lento, a recarga ocorria antes de a marca ser gravada. No aplicativo, essa confirmação só aparece depois da gravação. O teste passou a esperar a confirmação, como faria a pessoa no campo, e foi repetido 8 vezes com um único núcleo de processador, sem falha.
+
+Observação para a Fase 2: o Chrome grava o IndexedDB, por padrão, com durabilidade "relaxada", o que é suficiente num desligamento normal, mas pode perder a última gravação numa queda brusca de energia. Para os formulários coletados, a Fase 2 deve usar transações com durabilidade estrita.
+
 ## O que falta para encerrar a Fase 0
 
 1. **Aparelhos:** seguir `testes/dispositivos.md` nos 3 Android, a partir de <https://trabalho-de-campo-ten.vercel.app/coleta>, e enviar os resultados compartilhados pelo aplicativo.
-2. **Integração contínua:** conferir, na aba *Actions* do repositório, que os três trabalhos (API, Interface e Ponta a ponta) terminaram com sucesso.
+2. **Integração contínua:** conferir, na aba *Actions* do repositório, que a execução do commit de correção do teste terminou com os três trabalhos (API, Interface e Ponta a ponta) em verde.
 3. **Confirmar** a decisão D10 (nenhum projeto Supabase apagado) e enviar o logotipo original do CCTERRA (Fase 1).
 
 ## Próxima fase
