@@ -1,0 +1,38 @@
+# Contexto para o Claude Code — Plataforma Trabalho de Campo
+
+Leia este arquivo antes de qualquer tarefa. Ele resume o estado do projeto em 27/12/2026 e as regras de trabalho combinadas com o coordenador.
+
+## O projeto
+
+- Plataforma de coleta (inclusive sem internet), monitoramento e análise básica de pesquisas de campo no Ceará (184 municípios). Protótipo do **Projeto Cientista Chefe Terra** (IDACE · UFC · FUNCAP).
+- Coordenador: Prof. Me. Wellington Wagner Ferreira Sarmento (administrador inicial: wwagner@virtual.ufc.br).
+- **Fonte da verdade:** `docs/plano-desenvolvimento.md` (versão 0.3). Decisões numeradas D1 a D24 (seção 2.2) e registros de decisão em `docs/adr/` (0001 a 0005).
+- Repositório: `wwagner33/trabalho-de-campo` (público; licença GPL-3.0-or-later; transferência para `Projeto-Cientista-Chefe-Terra` ao final).
+- Publicação: <https://trabalho-de-campo-ten.vercel.app> (Vercel, região `gru1`, interface e API no mesmo endereço via `vercel.json`).
+- Banco: Supabase, projeto `trabalho-de-campo` (ref `uisxztcwbokclcptagiu`, `sa-east-1`, Postgres 17, PostGIS). RLS ligado e papéis `anon`/`authenticated` sem privilégios. A chave secreta já está na Vercel como `SUPABASE_SECRET_KEY`.
+
+## Pilha e comandos
+
+- `frontend/`: Next.js 16.5 (App Router, Turbopack), React 19, TypeScript 6.0, Tailwind 4, Serwist 9.6 (PWA), Dexie 4 (IndexedDB). **Leia `frontend/AGENTS.md`:** esta versão do Next.js difere do que você conhece; consulte `frontend/node_modules/next/dist/docs/` antes de escrever código.
+- `backend/`: FastAPI 0.169 em Python 3.12, rotas sob `/api/v1`.
+- `make instalar`, `make api`, `make web`, `make testar`, `make e2e` (ver `README.md`). Banco local: Supabase local com Docker (`supabase start`), migrações em `supabase/migrations/`.
+- Antes de cada envio ao GitHub: lint, tipos, testes unitários (23), testes de ponta a ponta (15, celular Android emulado e sem internet) e Ruff. A CI (`.github/workflows/ci.yml`) repete tudo em três trabalhos.
+- Nos testes de ponta a ponta, o aviso "Você está sem internet" aparece toda vez que o app abre ou fica sem internet: use os auxiliares `ficarSemInternet`, `recarregarSemInternet` e `fecharAviso`.
+
+## Estado atual
+
+- **Fase 0 publicada** (provas de conceito da coleta sem internet, logotipo, aviso sem internet). Último commit relevante: `f866f7a`.
+- **Primeiro teste em Android 10** (27/12/2026): 4 de 8 itens. Corrigidos: PIN gravado só ao fim da etapa da digital, botão do cartão 6 fora da vista, nome do ícone ("Coleta Terra"). Falta refazer em modo avião os itens 2, 4, 5 e 6. Roteiro: `docs/testes/dispositivos.md`; relatório: `docs/fase-0.md`.
+- **Próximo: Fase 1** (seção 9.3 do plano): identidade completa, entrada por convite, perfis, cadastro de pesquisas com municípios e metas, par de chaves por pesquisa (D24), carga dos 184 municípios.
+  - Municípios: contornos em `GET https://servicodados.ibge.gov.br/api/v4/malhas/estados/23?intrarregiao=municipio&qualidade=intermediaria&formato=application/vnd.geo+json`; nomes em `GET https://servicodados.ibge.gov.br/api/v1/localidades/estados/23/municipios`, unidos pelo código do IBGE.
+  - Convites: por link de uso único até a escolha do serviço de e-mail (D14).
+
+## Regras de trabalho
+
+1. Linguagem formal e científica em português; afirmações técnicas com referência verificável (as referências do plano seguem a ABNT).
+2. Simplicidade e facilidade de uso para a equipe de campo: textos curtos, botões grandes, nada de jargão na interface.
+3. **Segredos** (chaves do Supabase, URL do banco, chave de pseudonimização) nunca vão para o chat nem para o repositório; ficam em variáveis de ambiente (Vercel, GitHub ou `.env.local`, que não é versionado).
+4. **Pedir confirmação explícita** antes de: aplicar migrações no projeto remoto do Supabase; criar repositórios ou projetos; ações com custo; qualquer passo irreversível. Nunca apagar projetos do Supabase.
+5. Usar apenas dados fictícios até a Fase 6.
+6. Cada nova decisão vira uma linha D## no plano (seção 2.2) e, se for de arquitetura, um ADR. Relatórios de fase em `docs/fase-N.md`.
+7. Uma fase só começa depois de o coordenador validar a anterior; a Fase 1 pode avançar em paralelo ao reteste dos aparelhos, pois não depende dele.
