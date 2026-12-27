@@ -24,10 +24,10 @@ export default function Inicio() {
             <span className="block text-xl font-bold">Coleta em campo →</span>
             <span className="mt-1 block">Para celular ou tablet. Funciona sem internet.</span>
           </Link>
-          <div className="rounded-cartao border-2 border-dashed border-borda bg-white p-5" aria-disabled="true">
-            <span className="block text-xl font-bold">Gestão e análise</span>
-            <span className="mt-1 block">Pesquisas, formulários, mapa e estatísticas. Disponível a partir da Fase 1.</span>
-          </div>
+          <Link href="/pesquisas" className="block rounded-cartao bg-laranja p-5 shadow-md hover:bg-sol">
+            <span className="block text-xl font-bold">Gestão de pesquisas →</span>
+            <span className="mt-1 block">Pesquisas, municípios, metas e equipe. Entrada por convite.</span>
+          </Link>
         </div>
 
         <section className="mt-8 rounded-cartao bg-white p-4" aria-labelledby="situacao">
@@ -35,7 +35,7 @@ export default function Inicio() {
           <div className="mt-2">
             <StatusServico />
           </div>
-          <p className="mt-1 text-sm">Fase 0 — fundação e provas de conceito. Use apenas dados fictícios.</p>
+          <p className="mt-1 text-sm">Fase 1 — identidade visual, acesso e gestão. Use apenas dados fictícios.</p>
         </section>
       </main>
       <footer className="mx-auto max-w-3xl px-4 pb-8 text-sm">

@@ -1,9 +1,11 @@
 """Montagem da aplicação FastAPI."""
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from app import VERSAO, estado
-from app.api import diagnostico, saude
+from app.api import admin, contas, diagnostico, pesquisas, saude
 
 
 def criar_app() -> FastAPI:
@@ -23,6 +25,19 @@ def criar_app() -> FastAPI:
         resposta.headers["X-Content-Type-Options"] = "nosniff"
         return resposta
 
+    @app.exception_handler(RequestValidationError)
+    async def explicar_validacao(_: Request, erro: RequestValidationError):
+        """Mensagem única e legível; os valores enviados não são devolvidos (podem conter a senha)."""
+        partes = []
+        for e in erro.errors():
+            if e["type"] == "value_error" and e.get("ctx", {}).get("error") and len(e["loc"]) == 1:
+                partes.append(str(e["ctx"]["error"]))
+            else:
+                partes.append(f"Confira o campo {e['loc'][-1]}.")
+        return JSONResponse({"detail": " ".join(dict.fromkeys(partes))}, status_code=422)
+
     app.include_router(saude.router, prefix="/api/v1")
     app.include_router(diagnostico.router, prefix="/api/v1/diagnostico")
+    for modulo in (contas, admin, pesquisas):
+        app.include_router(modulo.router, prefix="/api/v1")
     return app

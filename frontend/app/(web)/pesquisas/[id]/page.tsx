@@ -1,0 +1,205 @@
+"use client";
+
+import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
+import { CamposPesquisa } from "@/components/web/CamposPesquisa";
+import { Equipe } from "@/components/web/Equipe";
+import { EscolherLocalidades } from "@/components/web/Localidades";
+import { MapaCeara } from "@/components/web/MapaCeara";
+import { Botao, Cartao, Erro, Selo, useAcao, useDados } from "@/components/web/ui";
+import { api } from "@/lib/api";
+import { dataBr, metaValida, type Dados, type Meta, type Pesquisa, type Situacao } from "@/lib/pesquisas";
+
+const PROXIMA: Partial<Record<Situacao, { situacao: Situacao; botao: string; pergunta: string }>> = {
+  rascunho: { situacao: "em_coleta", botao: "Iniciar coleta", pergunta: "Iniciar a coleta desta pesquisa?" },
+  em_coleta: {
+    situacao: "encerrada",
+    botao: "Encerrar coleta",
+    pergunta: "Encerrar a coleta? Depois disso, a pesquisa não pode ser alterada.",
+  },
+  encerrada: { situacao: "arquivada", botao: "Arquivar", pergunta: "Arquivar esta pesquisa?" },
+};
+
+function EditarDados({ pesquisa, aoFechar }: { pesquisa: Pesquisa; aoFechar: () => void }) {
+  const { nome, descricao, inicio, fim } = pesquisa;
+  const [dados, setDados] = useState<Dados>({ nome, descricao, inicio, fim });
+  const { ocupado, erro, executar } = useAcao();
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (await executar(() => api(`/pesquisas/${pesquisa.id}`, "PATCH", dados))) aoFechar();
+      }}
+    >
+      <Erro>{erro}</Erro>
+      <CamposPesquisa dados={dados} aoMudar={setDados} />
+      <div className="flex gap-3">
+        <Botao type="submit" disabled={ocupado}>
+          Salvar dados
+        </Botao>
+        <Botao tipo="secundario" onClick={aoFechar}>
+          Cancelar
+        </Botao>
+      </div>
+    </form>
+  );
+}
+
+function EditarMetas({ pesquisa, aoFechar }: { pesquisa: Pesquisa; aoFechar: () => void }) {
+  const [metas, setMetas] = useState<Meta[]>(pesquisa.municipios);
+  const { ocupado, erro, executar } = useAcao();
+  const salvar = async () => {
+    const municipios = metas.map(({ codigo, meta }) => ({ codigo, meta }));
+    if (await executar(() => api(`/pesquisas/${pesquisa.id}/municipios`, "PUT", { municipios }))) aoFechar();
+  };
+  return (
+    <div className="space-y-4">
+      <Erro>{erro}</Erro>
+      <EscolherLocalidades metas={metas} aoMudar={setMetas} />
+      <div className="flex gap-3">
+        <Botao disabled={ocupado || metas.some((m) => !metaValida(m.meta))} onClick={salvar}>
+          Salvar metas
+        </Botao>
+        <Botao tipo="secundario" onClick={aoFechar}>
+          Cancelar
+        </Botao>
+      </div>
+    </div>
+  );
+}
+
+export default function PaginaPesquisa() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { dados: p, erro, recarregar } = useDados<Pesquisa>(`/pesquisas/${id}`);
+  const [editando, setEditando] = useState<"dados" | "metas">();
+  const acao = useAcao();
+
+  if (!p) return erro ? <Erro>{erro}</Erro> : <p role="status">Carregando…</p>;
+  const coordena = p.papel === "coordenador";
+  const proxima = PROXIMA[p.situacao];
+  const fechar = () => {
+    setEditando(undefined);
+    recarregar();
+  };
+
+  return (
+    <>
+      <div className="space-y-2">
+        <Selo situacao={p.situacao} />
+        <h1 className="text-2xl font-bold">{p.nome}</h1>
+        {coordena && (
+          <div className="flex flex-wrap gap-3">
+            {proxima && (
+              <Botao
+                disabled={acao.ocupado}
+                onClick={async () => {
+                  if (!window.confirm(proxima.pergunta)) return;
+                  await acao.executar(() => api(`/pesquisas/${id}/situacao`, "POST", { situacao: proxima.situacao }));
+                  recarregar();
+                }}
+              >
+                {proxima.botao}
+              </Botao>
+            )}
+            {p.situacao === "rascunho" && (
+              <Botao
+                tipo="secundario"
+                disabled={acao.ocupado}
+                onClick={async () => {
+                  if (!window.confirm("Excluir este rascunho? Não é possível desfazer.")) return;
+                  if (await acao.executar(() => api(`/pesquisas/${id}`, "DELETE"))) router.replace("/pesquisas");
+                }}
+              >
+                Excluir rascunho
+              </Botao>
+            )}
+          </div>
+        )}
+      </div>
+      <Erro>{acao.erro || erro}</Erro>
+      {p.situacao === "encerrada" && p.editavel && (
+        <p className="rounded-cartao bg-sol p-3">O período terminou. Para continuar coletando, altere a data de fim.</p>
+      )}
+
+      <Cartao
+        titulo="Dados da pesquisa"
+        acao={
+          p.editavel &&
+          editando !== "dados" && (
+            <Botao tipo="secundario" onClick={() => setEditando("dados")}>
+              Editar dados
+            </Botao>
+          )
+        }
+      >
+        {editando === "dados" ? (
+          <EditarDados pesquisa={p} aoFechar={fechar} />
+        ) : (
+          <>
+            <p>
+              <strong>Período:</strong> {dataBr(p.inicio)} a {dataBr(p.fim)}
+            </p>
+            {p.descricao && <p className="mt-2 whitespace-pre-line">{p.descricao}</p>}
+          </>
+        )}
+      </Cartao>
+
+      <Cartao
+        titulo="Localidades e metas"
+        acao={
+          p.editavel &&
+          editando !== "metas" && (
+            <Botao tipo="secundario" onClick={() => setEditando("metas")}>
+              Editar metas
+            </Botao>
+          )
+        }
+      >
+        {editando === "metas" ? (
+          <EditarMetas pesquisa={p} aoFechar={fechar} />
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2">
+            <div>
+              <p className="text-lg font-bold">Meta total: {p.meta_total} formulários</p>
+              <table className="mt-3 w-full text-left">
+                <thead>
+                  <tr className="border-b-2 border-borda">
+                    <th scope="col" className="py-2">
+                      Município
+                    </th>
+                    <th scope="col" className="py-2 text-right">
+                      Meta
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {p.municipios.map((m) => (
+                    <tr key={m.codigo} className="border-b border-borda/40">
+                      <th scope="row" className="py-2 font-normal">
+                        {m.nome}
+                      </th>
+                      <td className="py-2 text-right">{m.meta}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <MapaCeara marcados={new Set(p.municipios.map((m) => m.codigo))} />
+          </div>
+        )}
+      </Cartao>
+
+      {p.equipe && (
+        <Cartao titulo="Equipe">
+          <Equipe pesquisaId={id} membros={p.equipe} podeGerir={coordena && p.editavel} aoMudar={recarregar} />
+        </Cartao>
+      )}
+
+      <Cartao titulo="Formulário">
+        <p>A montagem do formulário chega na próxima fase do protótipo.</p>
+      </Cartao>
+    </>
+  );
+}

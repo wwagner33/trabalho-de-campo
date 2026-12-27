@@ -1,7 +1,13 @@
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 // Em ambientes sem o navegador do Playwright, aponte CHROME_PATH para um Chrome/Chromium instalado.
 const executablePath = process.env.CHROME_PATH || undefined;
+
+// No Windows, use PYTHON=..\\.venv\\Scripts\\python.exe (o padrão serve para Linux e macOS com o ambiente ativado).
+const python = process.env.PYTHON || "python3";
+// Os testes de gestão usam o Supabase local, configurado por scripts/preparar_local.py; os da coleta, não.
+const variaveis = existsSync("../.env.local") ? " --env-file ../.env.local" : "";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -18,12 +24,18 @@ export default defineConfig({
   projects: [
     {
       name: "celular-android",
+      testMatch: "coleta.spec.ts",
       use: { ...devices["Pixel 7"], launchOptions: { executablePath } },
+    },
+    {
+      name: "computador",
+      testMatch: "gestao.spec.ts",
+      use: { ...devices["Desktop Chrome"], launchOptions: { executablePath } },
     },
   ],
   webServer: [
     {
-      command: "cd ../backend && python3 -m uvicorn main:app --host 127.0.0.1 --port 8000",
+      command: `cd ../backend && ${python} -m uvicorn main:app --host 127.0.0.1 --port 8000${variaveis}`,
       url: "http://127.0.0.1:8000/api/v1/saude",
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,

@@ -11,12 +11,23 @@ export function Marca() {
   );
 }
 
-export function Cabecalho({ titulo, subtitulo, direita }: { titulo: string; subtitulo?: string; direita?: React.ReactNode }) {
+export function Cabecalho({
+  titulo,
+  subtitulo,
+  direita,
+  largo = false,
+}: {
+  titulo: string;
+  subtitulo?: string;
+  direita?: React.ReactNode;
+  largo?: boolean;
+}) {
   return (
     <header className="bg-terra-700 text-white">
-      <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-        <Link href="/" className="flex min-w-0 flex-1 items-center gap-3" aria-label="Página inicial">
+      <div className={`mx-auto flex items-center gap-3 px-4 py-3 ${largo ? "max-w-5xl" : "max-w-3xl"}`}>
+        <Link href="/" className="flex min-w-0 flex-1 items-center gap-3">
           <Marca />
+          <span className="sr-only">Página inicial:</span>
           <span className="min-w-0">
             <span className="block truncate text-lg leading-tight font-bold">{titulo}</span>
             {subtitulo && <span className="block truncate text-sm text-white/90">{subtitulo}</span>}

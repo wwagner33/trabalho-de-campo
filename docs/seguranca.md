@@ -1,4 +1,4 @@
-# Segurança — registro da Fase 0
+# Segurança — registro das Fases 0 e 1
 
 Complementa a seção 8.1 do plano. Atualizar a cada fase.
 
@@ -17,6 +17,21 @@ Complementa a seção 8.1 do plano. Atualizar a cada fase.
 | Auditoria automática de dependências na integração contínua (`pip-audit`, `npm audit`) | `.github/workflows/ci.yml` |
 | Nenhum segredo no repositório; modelo de variáveis em `.env.example` | raiz |
 | Aviso toda vez que a coleta abre ou fica sem internet, orientando a não limpar os dados do navegador e a salvar a cópia de segurança (D21) | `frontend/components/coleta/AvisoSemInternet.tsx` |
+
+### Acrescentados na Fase 1 (ADR 0006)
+
+| Controle | Onde |
+|---|---|
+| Entrada só por convite; link de uso único, 72 horas, guardado apenas como resumo SHA-256 | `backend/app/convites.py` |
+| Senha de no mínimo 10 caracteres, guardada somente pelo Supabase Auth; segundo fator (TOTP) opcional, exigido pela API quando ativado | `backend/app/api/contas.py`, `backend/app/sessao.py` |
+| Sessão e situação da conta conferidas a cada requisição: sair, desativar e trocar a senha valem na hora | `backend/app/sessao.py` |
+| Matriz de permissões em um só lugar, testada rota por rota; um teste acusa qualquer rota nova aberta sem querer | `backend/app/dominio/permissoes.py`, `backend/tests/test_pesquisas.py` |
+| Administração não vê dados de pesquisa da qual não participa; a entrada fica na auditoria (P7) | `backend/app/api/admin.py` |
+| Auditoria somente por inserção, garantida no banco | `supabase/migrations/20261227190000_fase1_gestao.sql` |
+| Chave privada de cada pesquisa cifrada com AES-256-GCM | `backend/app/dominio/cifra.py` |
+| Respostas do serviço de contas nunca guardadas pelo service worker | `frontend/app/sw.ts` |
+
+Limite conhecido: a sessão fica no armazenamento do navegador, legível por um script malicioso que rodasse na página. A política de segurança de conteúdo (CSP), prevista no plano, está pendente e deve entrar até a Fase 6.
 
 ## Pendências que dependem do coordenador
 

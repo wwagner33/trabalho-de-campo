@@ -15,7 +15,7 @@ lang: pt-BR
 | Alvo | Protótipo para o Ceará (184 municípios), equipe de até 10 pessoas, até 500 formulários por pesquisa |
 | Repositório | `wwagner33/trabalho-de-campo` (GitHub, criado como público em 27/12/2026, embora a premissa P5 previsse privado; transferência para `Projeto-Cientista-Chefe-Terra` ao final) |
 | Publicação | Vercel (<https://trabalho-de-campo-ten.vercel.app>, região `gru1`) + Supabase (projeto `trabalho-de-campo`, região `sa-east-1`) |
-| Situação | Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>, com o logotipo do CCTERRA e o aviso sem internet; aguardando validação nos aparelhos (ver `docs/fase-0.md`) |
+| Situação | Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>, com o logotipo do CCTERRA e o aviso sem internet; aguardando validação nos aparelhos (ver `docs/fase-0.md`). Fase 1 concluída no ambiente local, a publicar (ver `docs/fase-1.md`) |
 
 **Como ler este documento.** As seções 1 a 4 explicam o que será construído e por quê. As seções 5 a 8 definem como. A seção 9 é o roteiro de execução, fase a fase, com critérios de aceite. A seção 11 lista o que depende do solicitante. A seção 13 indica como devolver o plano para execução.
 
@@ -96,6 +96,8 @@ Demonstrar, com uma pesquisa demonstrativa e uma equipe de até 10 pessoas, que 
 | D22 | Cifra dos dados no aparelho | Formulários e mídias gravados cifrados (AES-256-GCM, WebCrypto). A chave de dados é protegida por uma chave derivada do PIN e, onde houver suporte, por uma chave obtida da biometria (extensão PRF da WebAuthn). Antecipada da Fase 6 para a Fase 3 |
 | D23 | Gravação durável | Transações com durabilidade estrita para formulários e mídias; pedido de armazenamento persistente; cada formulário só é dado como entregue após a confirmação do servidor |
 | D24 | Par de chaves por pesquisa | Gerado no cadastro da pesquisa (Fase 1). A chave pública segue com a pesquisa baixada para o aparelho; a chave privada fica no servidor, cifrada com um segredo da aplicação |
+| D25 | Criação de pesquisas | O perfil de administração também pode criar pesquisas (confirmado pelo coordenador em 27/12/2026) |
+| D26 | Início da coleta na Fase 1 | Permitido sem formulário publicado, apenas para validar as situações (confirmado pelo coordenador em 27/12/2026); a Fase 2 passa a exigir o formulário |
 
 ### 2.3 Premissas adotadas (confirmar ou corrigir na revisão)
 
@@ -1168,12 +1170,12 @@ Todas sob `/api/v1`, com autenticação por token, exceto as indicadas.
 | Método e rota | Finalidade |
 |---|---|
 | `GET /saude` | Verificação de funcionamento (sem autenticação) |
-| `POST /convites`; `POST /convites/{codigo}/aceitar` | Convidar; aceitar o convite e definir a senha (o aceite dispensa autenticação) |
+| `POST /convites`; `POST /acesso/consultar`; `POST /acesso/definir-senha` | Convidar; conferir o link e definir a senha (estas duas dispensam autenticação; o código vai no corpo, para não ficar nos registros de acesso) |
 | `GET /eu`; `POST /eu/solicitacao-perfil` | Dados do usuário; pedir perfil de pesquisador |
 | `GET, PATCH /admin/usuarios`, `/admin/solicitacoes`, `/admin/configuracao` | Administração |
 | `GET /municipios` | Lista dos 184 municípios do Ceará |
 | `GET, POST /pesquisas`; `GET, PATCH /pesquisas/{id}` | Listar, criar, ver e editar pesquisas |
-| `PUT /pesquisas/{id}/municipios`; `GET, POST, DELETE /pesquisas/{id}/membros` | Localidades, metas e equipe |
+| `PUT /pesquisas/{id}/municipios`; `POST, PATCH, DELETE /pesquisas/{id}/membros`; `POST /pesquisas/{id}/situacao` | Localidades, metas, equipe e situação |
 | `GET, PUT /pesquisas/{id}/formulario`; `POST /pesquisas/{id}/formulario/publicar` | Rascunho e publicação do formulário |
 | `POST /formularios/importar`; `GET /pesquisas/{id}/formulario/exportar?formato=md\|pdf` | Markdown e PDF |
 | `POST /coleta/dispositivos`; `DELETE /coleta/dispositivos/{id}` | Habilitar e revogar aparelho |

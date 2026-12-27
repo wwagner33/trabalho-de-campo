@@ -228,7 +228,7 @@ test("verifica o armazenamento e compartilha o resultado", async ({ page, contex
 
 test("o tamanho da letra pode ser aumentado e é lembrado", async ({ page }) => {
   await page.goto("/coleta");
-  await page.getByRole("button", { name: "Aumentar letra" }).first().click();
+  await page.getByRole("button", { name: /aumentar letra/ }).first().click();
   await expect(page.locator("html")).toHaveAttribute("data-letra", "maior");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-letra", "maior");
