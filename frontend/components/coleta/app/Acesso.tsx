@@ -8,7 +8,6 @@ import { estaInstalado, plataformaAtual, type Plataforma } from "@/lib/aparelho"
 import { pinValido } from "@/lib/pin";
 import { apagarTudo, contarPendentes, lerConfig } from "@/lib/coleta/banco";
 import { biometriaDisponivel } from "@/lib/coleta/biometria";
-import { guardarAparelho } from "@/lib/coleta/sincronizar";
 import {
   ativarBiometria,
   chave,
@@ -25,15 +24,15 @@ interface EventoInstalacao extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-/** Orientação para instalar o aplicativo na tela inicial (só aparece se ele não estiver instalado). */
+/** Orientação para instalar o aplicativo na tela inicial (só aparece se ele não estiver instalado).
+ * Decidida já na criação do componente, que nunca vem pronto do servidor (a página estática mostra "Abrindo…"):
+ * se surgisse depois, num efeito, empurraria o formulário do PIN para baixo (deslocamento de leiaute medido na
+ * Fase 6, CLS 0,23). */
 export function Instalar() {
-  const [instalado, setInstalado] = useState(true);
-  const [plataforma, setPlataforma] = useState<Plataforma>("outro");
+  const [instalado] = useState(estaInstalado);
+  const [plataforma] = useState<Plataforma>(plataformaAtual);
   const [evento, setEvento] = useState<EventoInstalacao | null>(null);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- só no navegador
-    setInstalado(estaInstalado());
-    setPlataforma(plataformaAtual());
     const oferecer = (e: Event) => {
       e.preventDefault();
       setEvento(e as EventoInstalacao);
@@ -280,6 +279,7 @@ export function Habilitar({ aoHabilitar }: { aoHabilitar: () => void }) {
               nome: nome.trim() || "Este aparelho",
               plataforma: plataformaAtual(),
             });
+            const { guardarAparelho } = await import("@/lib/coleta/sincronizar"); // carga tardia (Coleta.tsx)
             await guardarAparelho(chave(), { id: r.id, segredo: r.segredo, nome: nome.trim(), usuario_id: data.user!.id });
             aoHabilitar();
           } catch (falha) {

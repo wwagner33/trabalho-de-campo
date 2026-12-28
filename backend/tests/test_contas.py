@@ -173,3 +173,72 @@ def test_segundo_fator_passa_a_ser_exigido_e_pode_ser_removido(admin, fabrica):
     assert pessoa.chamar("GET", "/eu").status_code == 401
     admin.ok("DELETE", f"/admin/usuarios/{pessoa.id}/segundo-fator")
     assert Pessoa(pessoa.http, pessoa.id, pessoa.email).ok("GET", "/eu")["segundo_fator"] is False
+
+
+def test_trocar_a_senha_pede_a_atual_e_encerra_as_outras_sessoes(fabrica):
+    # ASVS 5.0, 6.2.2 e 6.2.3: a própria pessoa troca a senha, informando a atual.
+    pessoa = fabrica()
+    outra = Pessoa(pessoa.http, pessoa.id, pessoa.email)  # outra sessão, como a de um aparelho de coleta
+    outra.ok("GET", "/eu")
+    nova = "outra-senha-ficticia"
+    errada = pessoa.chamar("POST", "/eu/senha", {"atual": "senha-errada-ficticia", "nova": nova})
+    assert errada.status_code == 400
+    assert errada.json()["detail"] == "A senha atual não confere."
+    comum = pessoa.chamar("POST", "/eu/senha", {"atual": SENHA, "nova": "Password1234"})
+    assert comum.status_code == 422
+    assert "muito usada" in comum.json()["detail"]
+    assert pessoa.chamar("POST", "/eu/senha", {"atual": SENHA, "nova": SENHA}).status_code == 422
+    outra.ok("GET", "/eu")  # nada mudou com as tentativas recusadas
+
+    assert pessoa.ok("POST", "/eu/senha", {"atual": SENHA, "nova": nova}) == {"trocada": True}
+    # Todas as sessões terminam, inclusive a de quem trocou: entra-se de novo com a senha nova.
+    assert pessoa.chamar("GET", "/eu").status_code == 401
+    assert outra.chamar("GET", "/eu").status_code == 401
+    assert not pedir_token(pessoa.email).is_success
+    entrar(pessoa.email, nova)
+    with motor().connect() as banco:
+        assert linha(banco, "select 1 from auditoria where acao = 'trocar_senha' and ator_id = :id", id=pessoa.id)
+
+
+def test_sair_invalida_o_token_na_hora(fabrica):
+    # ASVS 5.0, 7.4.1: o token assinado ainda não venceu, mas a sessão dele acabou; a API confere a sessão no banco.
+    pessoa = fabrica()
+    outra = Pessoa(pessoa.http, pessoa.id, pessoa.email)
+    pessoa.ok("GET", "/eu")
+    r = httpx.post(
+        f"{os.environ['SUPABASE_URL']}/auth/v1/logout?scope=local",
+        headers={"apikey": os.environ["SUPABASE_PUBLISHABLE_KEY"], "Authorization": f"Bearer {pessoa.token}"},
+        timeout=20,
+    )
+    assert r.status_code == 204, r.text
+    assert pessoa.chamar("GET", "/eu").status_code == 401
+    outra.ok("GET", "/eu")  # sair de uma sessão não encerra as outras
+
+
+def test_troca_de_senha_suspensa_depois_de_cinco_recusas(fabrica):
+    # ASVS 5.0, 6.3.1: quem tiver só a sessão aberta não descobre a senha atual por tentativa.
+    pessoa = fabrica()
+    for _ in range(5):
+        r = pessoa.chamar("POST", "/eu/senha", {"atual": "senha-errada-ficticia", "nova": "outra-senha-ficticia"})
+        assert r.status_code == 400
+    r = pessoa.chamar("POST", "/eu/senha", {"atual": SENHA, "nova": "outra-senha-ficticia"})
+    assert r.status_code == 429
+    assert "Espere 15 minutos" in r.json()["detail"]
+    pessoa.ok("GET", "/eu")  # a sessão continua, e a senha não mudou
+    entrar(pessoa.email, SENHA)
+    with motor().connect() as banco:
+        n = linha(
+            banco,
+            "select count(*) as n from auditoria where acao = 'trocar_senha_recusada' and ator_id = :id",
+            id=pessoa.id,
+        )["n"]
+    assert n == 5
+
+
+def test_senha_comum_e_recusada_no_link_e_o_link_continua_valendo(admin, cliente):
+    # ASVS 5.0, 6.2.4: senhas comuns de 10 caracteres ou mais, sem diferença de maiúsculas.
+    convite = convidar(admin)
+    r = definir(cliente, convite["codigo"], "QWERTYUIOP")
+    assert r.status_code == 422
+    assert "muito usada" in r.json()["detail"]
+    assert definir(cliente, convite["codigo"]).is_success

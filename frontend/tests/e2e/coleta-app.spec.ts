@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 // Critérios de aceite da Fase 3 (plano, seção 9.3), com a API, o Supabase e o Storage locais de verdade.
@@ -16,6 +17,13 @@ const PNG_1X1 = Buffer.from(
   "base64",
 );
 const PIN = "246810";
+
+/** Sem violações graves ou críticas do axe-core (WCAG 2.2 A e AA), como nos testes da gestão. */
+async function acessivel(page: Page, tela: string) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  const graves = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(graves.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`), tela).toEqual([]);
+}
 const LOCALIDADE = "Sítio Esperança";
 const NOME = "Maria Fictícia";
 const PESQUISA = "Pesquisa fictícia de campo";
@@ -100,6 +108,7 @@ test("habilita o aparelho: PIN, entrada com a conta e nome do aparelho", async (
     if (!reg.active) throw new Error("service worker sem ativação");
   });
   await expect(app.getByRole("heading", { name: "Crie um PIN de 6 números" })).toBeVisible();
+  await acessivel(app, "criar PIN");
   await app.getByLabel("PIN", { exact: true }).fill(PIN);
   await app.getByLabel("Repita o PIN").fill(PIN);
   await app.getByRole("button", { name: "Criar PIN" }).click();
@@ -112,10 +121,12 @@ test("habilita o aparelho: PIN, entrada com a conta e nome do aparelho", async (
   await app.getByRole("button", { name: "Entrar" }).click();
   await expect(app.getByRole("heading", { name: "Habilitar este aparelho" })).toBeVisible();
   await expect(app.getByLabel("Nome do aparelho")).toHaveValue("Celular Android");
+  await acessivel(app, "habilitar");
   await app.getByRole("button", { name: "Habilitar" }).click();
   await expect(app.getByRole("heading", { name: "Olá, Joana" })).toBeVisible({ timeout: 20_000 });
   await expect(cartaoPesquisa()).toBeVisible();
   await expect(envio()).toContainText("Tudo enviado.");
+  await acessivel(app, "início");
 });
 
 test("20 formulários com foto, sem internet, sobrevivem a fechar e reabrir o aplicativo", async () => {
@@ -124,7 +135,9 @@ test("20 formulários com foto, sem internet, sobrevivem a fechar e reabrir o ap
   await cartaoPesquisa().getByRole("button", { name: "Novo formulário" }).click();
   for (let i = 1; i <= 20; i++) {
     await expect(app.getByText("Passo 1 de 6")).toBeVisible();
+    if (i === 1) await acessivel(app, "preenchimento");
     await preencher();
+    if (i === 1) await acessivel(app, "formulário guardado");
     if (i < 20) await app.getByRole("button", { name: "Novo formulário" }).click();
   }
   await app.getByRole("button", { name: "Voltar ao início" }).click();
@@ -138,6 +151,7 @@ test("20 formulários com foto, sem internet, sobrevivem a fechar e reabrir o ap
   await expect(avisoSemInternet(app)).toContainText("Há 20 itens guardados neste aparelho esperando envio.");
   await fecharAviso(app);
   await expect(app.getByRole("heading", { name: "Desbloqueie para continuar" })).toBeVisible();
+  await acessivel(app, "desbloqueio");
   await app.getByLabel("Digite o PIN").fill(PIN);
   await app.getByRole("button", { name: "Desbloquear" }).click();
   await expect(envio()).toContainText(/20 itens guardados esperam envio \([\d,]+ (B|KB|MB) em arquivos\)\./);
@@ -217,6 +231,8 @@ test("arquivos acima do limite ou de tipo não aceito são recusados", async () 
 test("retificação no aparelho: a web mostra data, autoria e motivo, e guarda a revisão anterior", async ({ browser }) => {
   test.setTimeout(120_000);
   await cartaoPesquisa().getByRole("button", { name: "Formulários" }).click();
+  await expect(app.getByRole("region", { name: "Enviados (20)" })).toBeVisible();
+  await acessivel(app, "formulários");
   await app.getByRole("region", { name: "Enviados (20)" }).getByRole("button").first().click();
   await app.getByRole("button", { name: "Retificar" }).click();
   await proxima();
@@ -251,6 +267,8 @@ test("cópia de segurança feita sem internet é importada na web sem duplicar e
   await preencher({ nome: "Ana Fictícia" });
   await app.getByRole("button", { name: "Voltar ao início" }).click();
   await app.getByRole("button", { name: "Cópia de segurança" }).click();
+  await expect(app.getByRole("region", { name: PESQUISA })).toBeVisible();
+  await acessivel(app, "cópia de segurança");
   await app.getByRole("region", { name: PESQUISA }).getByRole("button", { name: "Salvar cópia de segurança" }).click();
   const baixar = app.getByRole("link", { name: /^Baixar copia-pesquisa-ficticia-de-campo-.*\.tdc/ });
   const [download] = await Promise.all([app.waitForEvent("download"), baixar.click()]);
@@ -278,6 +296,8 @@ test("cópia de segurança feita sem internet é importada na web sem duplicar e
 test("relatório de campo escrito sem internet, com anexo, chega à coordenação", async () => {
   await ficarSemInternet();
   await cartaoPesquisa().getByRole("button", { name: "Relatório de campo" }).click();
+  await expect(app.getByLabel("Título")).toBeVisible();
+  await acessivel(app, "relatório de campo");
   await app.getByLabel("Título").fill("Visita a Caucaia");
   await app.getByLabel("Relatório", { exact: true }).fill("Três famílias ausentes; voltar na semana que vem.");
   const anexo = app.getByLabel("Ou anexe um arquivo (PDF, DOCX ou TXT, até 10 MB)");

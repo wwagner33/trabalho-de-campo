@@ -2,7 +2,7 @@
 
 Plataforma de coleta, monitoramento e análise básica de dados de pesquisas de campo, com coleta em celular ou tablet **inclusive sem internet**. Protótipo do **Projeto Cientista Chefe Terra** (IDACE · UFC · FUNCAP), voltado ao Ceará e seus 184 municípios.
 
-> **Situação: Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>; Fases 1 (acesso e gestão), 2 (construtor de formulários), 3 (coleta sem internet e sincronização), 4 (monitoramento) e 5 (análise e exportação) concluídas no ambiente local, a publicar.** Use apenas dados fictícios. O plano completo está em [`docs/plano-desenvolvimento.md`](docs/plano-desenvolvimento.md); relatórios: [`Fase 0`](docs/fase-0.md), [`Fase 1`](docs/fase-1.md), [`Fase 2`](docs/fase-2.md), [`Fase 3`](docs/fase-3.md), [`Fase 4`](docs/fase-4.md) e [`Fase 5`](docs/fase-5.md).
+> **Situação: Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>; Fases 1 (acesso e gestão), 2 (construtor de formulários), 3 (coleta sem internet e sincronização), 4 (monitoramento), 5 (análise e exportação) e 6 (endurecimento, pesquisa demonstrativa e kit do piloto) concluídas no ambiente local, a publicar.** Use apenas dados fictícios. O plano completo está em [`docs/plano-desenvolvimento.md`](docs/plano-desenvolvimento.md); relatórios: [`Fase 0`](docs/fase-0.md), [`Fase 1`](docs/fase-1.md), [`Fase 2`](docs/fase-2.md), [`Fase 3`](docs/fase-3.md), [`Fase 4`](docs/fase-4.md), [`Fase 5`](docs/fase-5.md) e [`Fase 6`](docs/fase-6.md). Manuais em [`docs/manuais/`](docs/manuais/README.md); kit do piloto em [`docs/piloto/`](docs/piloto/README.md).
 
 ## Como está organizado
 
@@ -12,8 +12,8 @@ Plataforma de coleta, monitoramento e análise básica de dados de pesquisas de 
 | `backend/` | Serviço em Python (FastAPI): regras, sincronização, análise e exportação. Rotas sob `/api/v1`. |
 | `compartilhado/` | Regras e casos de teste comuns ao TypeScript e ao Python: condições, validação do formulário e limites. |
 | `supabase/` | Configuração do Supabase local e migrações do banco (SQL versionado). |
-| `scripts/` | Utilitários: municípios do IBGE, ambiente local, primeiro administrador, ícones e medição da partida a frio. |
-| `docs/` | Plano, relatórios de fase, decisões de arquitetura (`adr/`), segurança e roteiros de teste. |
+| `scripts/` | Utilitários: municípios do IBGE, ambiente local, primeiro administrador, ícones, medição da partida a frio, pesquisa demonstrativa e cópia e restauração do banco. |
+| `docs/` | Plano, relatórios de fase, decisões de arquitetura (`adr/`), segurança (com a revisão ASVS), operação (cópia do banco), manuais, kit do piloto e roteiros de teste. |
 | `vercel.json` | Publica interface e API no mesmo endereço (Vercel Services). |
 
 ## Desenvolvimento local
@@ -26,7 +26,7 @@ make banco      # Supabase local (Docker), .env.local e os 184 municípios
 make api        # terminal 1: FastAPI em http://127.0.0.1:8000
 make web        # terminal 2: Next.js em http://localhost:3000 (encaminha /api ao FastAPI)
 make testar     # lint, tipos e testes unitários
-make e2e        # testes de ponta a ponta (celular Android emulado, inclusive sem internet, a web, o monitoramento e a análise)
+make e2e        # testes de ponta a ponta (celular Android emulado, inclusive sem internet, a web, o monitoramento, a análise e o desempenho)
 ```
 
 Alternativa que reproduz a Vercel (dois serviços no mesmo endereço): `npx vercel dev --local`.

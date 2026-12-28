@@ -13,7 +13,24 @@ import warnings
 
 import numpy as np
 import pandas as pd
-from scipy import stats
+
+
+class _StatsTardio:
+    """`scipy.stats` carregado só no primeiro cálculo que o usa (carga tardia; FOWLER, 2002).
+
+    O SciPy leva cerca de 1,3 s para carregar; sem isto, até a lista de técnicas da tela de análise o esperava
+    (medição da Fase 6). Os corpos das funções continuam a escrever `stats.`, iguais aos do script baixado, que
+    importa o SciPy normalmente (app/analise/script.py). No primeiro uso, o nome passa a apontar para o módulo.
+    """
+
+    def __getattr__(self, nome):
+        from scipy import stats as modulo
+
+        globals()["stats"] = modulo
+        return getattr(modulo, nome)
+
+
+stats = _StatsTardio()
 
 
 def numero(x):

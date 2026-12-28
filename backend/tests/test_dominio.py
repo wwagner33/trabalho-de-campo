@@ -36,3 +36,20 @@ def test_somente_mudancas_previstas():
     situacoes = ("rascunho", "em_coleta", "encerrada", "arquivada")
     permitidas = {p for p in itertools.product(situacoes, repeat=2) if permissoes.pode_mudar(*p)}
     assert permitidas == {("rascunho", "em_coleta"), ("em_coleta", "encerrada"), ("encerrada", "arquivada")}
+
+
+def test_regras_da_senha():
+    from app.dominio import senhas
+
+    assert senhas.problema("curta-9ch") == "A senha precisa ter pelo menos 10 caracteres."
+    assert senhas.problema("1q2w3e4r5t") is not None  # da lista de senhas comuns
+    assert senhas.problema("1Q2W3E4R5T") is not None  # sem diferença de maiúsculas
+    assert senhas.problema("a" * 72) is None
+    assert "longa demais" in senhas.problema("ç" * 37)  # 74 bytes: o bcrypt cortaria
+    assert (
+        senhas.problema("maria.ficticia@exemplo.br", "Maria.Ficticia@exemplo.br")
+        == "A senha não pode ser o seu e-mail."
+    )
+    assert senhas.problema("frase longa sem regras de composição") is None  # espaços e acentos valem
+    assert len(senhas._comuns()) >= 3000
+    assert all(len(s) >= senhas.MINIMO for s in senhas._comuns())

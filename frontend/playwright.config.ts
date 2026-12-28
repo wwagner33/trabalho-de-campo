@@ -55,6 +55,19 @@ export default defineConfig({
       timeout: 120_000,
       use: { ...devices["Desktop Chrome"], launchOptions: { executablePath } },
     },
+    {
+      // Metas de desempenho da Fase 6 (plano, seção 8.4): coleta num celular intermediário e páginas web.
+      name: "desempenho",
+      testMatch: "desempenho.spec.ts",
+      timeout: 120_000,
+      use: { ...devices["Desktop Chrome"], launchOptions: { executablePath } },
+    },
+    {
+      // Imagens do manual da equipe de campo; só com GERAR_MANUAL=1 (docs/manuais/README.md).
+      name: "manual",
+      testMatch: "manual.spec.ts",
+      use: { ...devices["Pixel 7"], launchOptions: { executablePath } },
+    },
   ],
   webServer: [
     {

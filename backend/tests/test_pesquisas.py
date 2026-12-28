@@ -312,7 +312,7 @@ def test_administracao_so_para_administradores(papeis, cliente, metodo, rota, co
 
 def test_toda_rota_tem_dono(cliente):
     """Nenhuma rota nova fica aberta por esquecimento: sem token, só estas respondem."""
-    abertas = {"/saude", "/diagnostico/partida", "/diagnostico/bibliotecas", "/configuracao-publica"}
+    abertas = {"/saude", "/diagnostico/partida", "/configuracao-publica"}
     abertas |= {"/acesso/consultar", "/acesso/definir-senha", "/coleta/aparelho/situacao"}
     for rota, metodos in cliente.get("/api/v1/openapi.json").json()["paths"].items():
         curta = rota.removeprefix("/api/v1")

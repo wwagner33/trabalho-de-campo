@@ -8,6 +8,7 @@ from sqlalchemy import Connection
 
 from app import supabase_auth
 from app.banco import auditar, executar, linha
+from app.dominio import senhas
 
 VALIDADE_HORAS = 72
 
@@ -79,6 +80,8 @@ def consultar(banco: Connection, codigo: str) -> dict:
 def definir_senha(banco: Connection, codigo: str, senha: str) -> str:
     """Usa o link e grava a senha. Se o serviço de contas falhar, a transação volta e o link continua valendo."""
     dados = consultar(banco, codigo)
+    if motivo := senhas.problema(senha, dados.get("email")):
+        raise HTTPException(422, motivo)
     usado = linha(
         banco,
         f"update link_acesso l set usado_em = now() where {LINK_VALIDO} returning l.usuario_id",  # noqa: S608

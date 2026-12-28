@@ -6,8 +6,10 @@ import { ControleTamanhoLetra } from "./TamanhoLetra";
 export function Marca() {
   // Logotipo do Projeto Cientista Chefe Terra. Decorativo: o link ao redor já tem nome acessível.
   // Importado estaticamente: vai para /_next/static e fica guardado para uso sem internet.
+  // Prioridade baixa e sem pré-carga: em rede móvel lenta, não disputa a banda com os scripts da página
+  // (medição da Fase 6); o tamanho é fixo, então a chegada posterior não desloca nada.
   return (
-    <Image src={marca} alt="" width={40} height={40} unoptimized priority className="size-10 shrink-0 rounded-full" />
+    <Image src={marca} alt="" width={40} height={40} unoptimized loading="eager" fetchPriority="low" className="size-10 shrink-0 rounded-full" />
   );
 }
 

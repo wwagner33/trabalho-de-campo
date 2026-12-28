@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Aparelhos } from "@/components/web/Aparelhos";
 import { useEu } from "@/components/web/Moldura";
@@ -97,6 +98,73 @@ function SegundoFator() {
   );
 }
 
+/** Troca da senha pela própria pessoa, com a senha atual (ASVS 5.0, 6.2.2 e 6.2.3). As regras ficam no servidor. */
+function TrocarSenha() {
+  const router = useRouter();
+  const [atual, setAtual] = useState("");
+  const [nova, setNova] = useState("");
+  const [repeticao, setRepeticao] = useState("");
+  const [trocada, setTrocada] = useState(false);
+  const { ocupado, erro, executar } = useAcao();
+
+  if (trocada)
+    return (
+      <div className="space-y-4">
+        <Sucesso>Senha trocada. Todas as sessões foram encerradas, inclusive as dos aparelhos de coleta.</Sucesso>
+        <Botao onClick={() => router.replace("/entrar")}>Entrar com a senha nova</Botao>
+      </div>
+    );
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void executar(async () => {
+          if (nova !== repeticao) throw new ErroApi("As duas senhas novas não são iguais. Digite de novo.", 0);
+          await api("/eu/senha", "POST", { atual, nova });
+          await (await contas()).signOut({ scope: "local" });
+          setTrocada(true);
+        });
+      }}
+    >
+      <p>Use pelo menos 10 caracteres. Uma frase fácil de lembrar serve bem. Senhas muito usadas são recusadas.</p>
+      <Erro>{erro}</Erro>
+      <Campo
+        rotulo="Senha atual"
+        type="password"
+        autoComplete="current-password"
+        required
+        value={atual}
+        onChange={(e) => setAtual(e.target.value)}
+      />
+      <Campo
+        rotulo="Senha nova"
+        type="password"
+        autoComplete="new-password"
+        required
+        minLength={10}
+        value={nova}
+        onChange={(e) => setNova(e.target.value)}
+      />
+      <Campo
+        rotulo="Repita a senha nova"
+        type="password"
+        autoComplete="new-password"
+        required
+        minLength={10}
+        value={repeticao}
+        onChange={(e) => setRepeticao(e.target.value)}
+      />
+      <p className="text-sm">
+        Ao trocar, você sai de todas as sessões, inclusive nos aparelhos de coleta, e entra de novo com a senha nova.
+      </p>
+      <Botao type="submit" disabled={ocupado}>
+        Trocar a senha
+      </Botao>
+    </form>
+  );
+}
+
 export default function MeuPerfil() {
   const { eu, atualizar } = useEu();
   const [nome, setNome] = useState(eu.nome);
@@ -169,6 +237,9 @@ export default function MeuPerfil() {
               </Botao>
             </div>
           ))}
+      </Cartao>
+      <Cartao titulo="Senha">
+        <TrocarSenha />
       </Cartao>
       <Cartao titulo="Código de segurança na entrada">
         <SegundoFator />

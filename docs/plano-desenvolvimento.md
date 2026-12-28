@@ -130,6 +130,15 @@ Demonstrar, com uma pesquisa demonstrativa e uma equipe de até 10 pessoas, que 
 | D56 | Exportação e auditoria (Fase 5, a confirmar) | Toda exportação, pseudonimizada ou identificada, entra na auditoria com o formato, as opções, o número de formulários e os filtros; nos arquivos de texto, um texto que comece com `=`, `+`, `-` ou `@` ganha uma tabulação na frente, dentro das aspas, para não virar fórmula (OWASP) |
 | D57 | Mídias na exportação (Fase 5, a confirmar) | A planilha "Mídias" traz o link da página do formulário na plataforma, que exige entrar e ter acesso, e não um link temporário do arquivo, como previa a seção 6.5.5: quem receber a planilha não abre as fotos sem acesso |
 | D58 | Códigos de valores ausentes (Fase 5, a confirmar; conclui a D32) | Ajustáveis pela coordenação por pesquisa, mesmo depois de encerrada a coleta; o servidor recusa um código numérico que possa ser resposta válida (valor de opção ou dentro do mínimo e do máximo de uma pergunta); a mudança entra na auditoria |
+| D59 | Política de conteúdo (Fase 6, a confirmar) | CSP sem *nonce*, com `'unsafe-inline'` só em scripts e estilos, porque o *nonce* obrigaria a gerar cada página a cada pedido e a coleta deixaria de abrir sem internet; demais diretivas restritas (`object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`); a API com `default-src 'none'`; HSTS de dois anos (ADR 0011) |
+| D60 | Cópia do banco (Fase 6, a confirmar) | Semanal, no GitHub Actions, com papéis, esquema e dados, cifrada com o age; só a chave pública no GitHub e a privada em dois lugares desconectados; artefato guardado por 90 dias; a restauração revoga de novo os privilégios dos papéis públicos e confere a segurança em nível de linha. Não leva as mídias do Storage, as configurações do serviço de contas nem as variáveis da Vercel |
+| D61 | Projeto sempre ativo (Fase 6, a confirmar) | Consulta diária ao banco pelo GitHub Actions; as duas tarefas só rodam com a variável `TAREFAS_DO_BANCO=ligadas` e usam o *pooler* em modo sessão, com `sslmode=require` |
+| D62 | Desvio na primeira carga da coleta (Fase 6, a confirmar) | Meta de 3 s não atingida na medição local com 4G lento e CPU 4 vezes mais lenta (3,66 s até a tela responder; LCP de 1,67 s). Aceito, com o teste de guarda em 4 s; a medida será refeita num celular de verdade, na Vercel, que comprime com Brotli |
+| D63 | Senhas e troca de senha (Fase 6, a confirmar) | Pelo menos 10 caracteres (o ASVS recomenda 15; a equipe digita no celular), até 72 bytes, sem regras de composição, diferente do e-mail e fora das 9.126 senhas mais usadas; a própria pessoa troca a senha informando a atual, e todas as sessões terminam, inclusive as dos aparelhos de coleta; 5 recusas da senha atual em 15 minutos suspendem a troca; ao sair, a aba esquece as análises |
+| D64 | Mídias e links temporários (Fase 6, a confirmar) | O servidor confere o tipo declarado e o tamanho, não os primeiros bytes do arquivo, porque nunca abre as mídias (ASVS 5.2.2, com justificativa); os links temporários do Storage, com a assinatura no endereço, valem 10 minutos para um arquivo ou uma vez no envio (ASVS 14.2.1, com justificativa) |
+| D65 | Rotas sem sessão (Fase 6, a confirmar) | Só saúde, configuração pública, links de uso único, situação do aparelho e `/diagnostico/partida`; `/diagnostico/bibliotecas` só para a administração; a documentação da API continua pública |
+| D66 | Prazos de correção de dependências (Fase 6, a confirmar) | Produção: crítica em 2 dias úteis, alta em 7 dias, moderada em 30; baixa e dependências só de build na revisão seguinte, até 90 dias; sem correção publicada, avaliação em 7 dias e exceção registrada se o trecho não for alcançável; auditoria a cada envio e toda semana |
+| D67 | Método das medições de desempenho (Fase 6, a confirmar) | Perfis do Lighthouse: 4G lento (562,5 ms de latência, 1,47 Mbit/s, CPU 4 vezes mais lenta) para o celular e banda larga para o computador (GOOGLE, 2026b); digitação a uma tecla a cada 150 ms; salvamento medido do pedido até a gravação cifrada; limiares "bons" dos indicadores essenciais da web no percentil 75 |
 
 ### 2.3 Premissas adotadas (confirmar ou corrigir na revisão)
 
@@ -815,7 +824,7 @@ Metas definidas para este protótipo (a medir na Fase 6):
 | Abertura da Coleta já instalada, sem rede | Até 1 s |
 | Primeira carga da Coleta em rede 4G, aparelho intermediário | Até 3 s |
 | Troca de pergunta e salvamento automático | Imperceptíveis (menos de 100 ms) |
-| Páginas web | Limiares "bons" dos indicadores essenciais da web: LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1 (GOOGLE, 2026) |
+| Páginas web | Limiares "bons" dos indicadores essenciais da web: LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1 (GOOGLE, 2026a) |
 | API em operação normal | 95% das respostas em até 500 ms |
 | Partida a frio da API | Até 3 s |
 | Análise descritiva de 500 formulários × 100 variáveis | Até 5 s |
@@ -1265,7 +1274,9 @@ ESRI. **ArcGIS Survey123: general FAQ**. 2026a. Disponível em: <https://doc.arc
 
 ESRI. **XLSForm essentials**. 2026b. Disponível em: <https://doc.esri.com/en/arcgis-survey123/latest/create/main/xlsformessentials.html>.
 
-GOOGLE. **Web Vitals**. web.dev, 2026. Disponível em: <https://web.dev/articles/vitals>.
+GOOGLE. **Web Vitals**. web.dev, 2026a. Disponível em: <https://web.dev/articles/vitals>.
+
+GOOGLE. **Network throttling and CPU throttling** (Lighthouse, `docs/throttling.md`). GitHub, 2026b. Disponível em: <https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md>.
 
 HARRIS, P. A. et al. Research electronic data capture (REDCap): a metadata-driven methodology and workflow process for providing translational research informatics support. **Journal of Biomedical Informatics**, v. 42, n. 2, p. 377-381, 2009. DOI: 10.1016/j.jbi.2008.08.010.
 

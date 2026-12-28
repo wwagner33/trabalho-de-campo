@@ -246,9 +246,47 @@ test("as telas cabem em um celular de 360 px, sem rolagem lateral", async () => 
   }
 });
 
-test("sair encerra a sessão", async () => {
+test("sair encerra a sessão e apaga da aba o que era da sessão", async () => {
+  // ASVS 5.0, 14.3.1: a análise guarda os resultados no sessionStorage da aba (D52).
+  await maria.evaluate(() => sessionStorage.setItem("tdc-analise-teste", "[]"));
   await maria.getByRole("button", { name: "Sair" }).click();
   await expect(maria.getByRole("heading", { name: "Entrar" })).toBeVisible();
+  expect(await maria.evaluate(() => [sessionStorage.length, localStorage.getItem("tdc-sessao")])).toEqual([0, null]);
   await maria.goto("/pesquisas");
   await expect(maria.getByRole("heading", { name: "Entrar" })).toBeVisible();
+});
+
+test("troca a senha no perfil: pede a atual, recusa senha comum e encerra a sessão", async ({ browser }) => {
+  // ASVS 5.0, 6.2.2 a 6.2.4. Conta própria, porque a troca encerra todas as sessões da pessoa.
+  const python = process.env.PYTHON || "python3";
+  const codigo = execFileSync(python, ["tests/e2e/admin_teste.py"], { encoding: "utf8" }).trim();
+  const p = await abrir(browser);
+  await criarSenha(p, `/acesso#${codigo}`);
+  await p.getByRole("link", { name: "Meu perfil" }).click();
+  const email = (await p.locator("p").filter({ hasText: /^E-mail:/ }).textContent())!.match(/\S+@\S+/)![0];
+  const cartao = p.getByRole("region", { name: "Senha", exact: true });
+  const trocar = async (atual: string, nova: string) => {
+    await cartao.getByLabel("Senha atual", { exact: true }).fill(atual);
+    await cartao.getByLabel("Senha nova", { exact: true }).fill(nova);
+    await cartao.getByLabel("Repita a senha nova", { exact: true }).fill(nova);
+    await cartao.getByRole("button", { name: "Trocar a senha" }).click();
+  };
+  const NOVA = "outra-senha-ficticia";
+  await trocar("senha-errada-ficticia", NOVA);
+  await expect(cartao.getByText("A senha atual não confere.")).toBeVisible();
+  await trocar(SENHA, "qwertyuiop");
+  await expect(cartao.getByText("Esta senha é muito usada e fácil de adivinhar. Escolha outra.")).toBeVisible();
+  await semViolacoesGraves(p);
+  await trocar(SENHA, NOVA);
+  await expect(cartao.getByText(/Senha trocada\./)).toBeVisible();
+  await cartao.getByRole("button", { name: "Entrar com a senha nova" }).click();
+  await expect(p.getByRole("heading", { name: "Entrar" })).toBeVisible();
+  await p.getByLabel("E-mail").fill(email);
+  await p.getByLabel("Senha").fill(SENHA);
+  await p.getByRole("button", { name: "Entrar" }).click();
+  await expect(p.getByText("E-mail ou senha incorretos.")).toBeVisible();
+  await p.getByLabel("Senha").fill(NOVA);
+  await p.getByRole("button", { name: "Entrar" }).click();
+  await expect(p.getByRole("heading", { name: "Minhas pesquisas" })).toBeVisible();
+  await p.context().close();
 });

@@ -1,6 +1,11 @@
 """Diagnósticos da Fase 0: tempo de vida do processo e custo de carregar as bibliotecas científicas.
 
 Usados para decidir se a análise precisa de um serviço Python separado (plano, seções 8.4 e 10, risco R3).
+
+Desde a Fase 6 (D65), só `/partida` fica aberta: devolve a idade do processo e a contagem de pedidos, sem dados, e
+serve para medir a partida a frio sem entrar na plataforma (`scripts/medir_partida_fria.py`). `/bibliotecas` é só da
+administração, porque obriga o processo a carregar SciPy e Matplotlib (segundos de CPU, que um terceiro poderia
+repetir à vontade) e mostra as versões das bibliotecas.
 """
 
 import importlib
@@ -11,6 +16,7 @@ import time
 from fastapi import APIRouter
 
 from app import estado
+from app.sessao import Administrador
 
 # Na Vercel só /tmp é gravável; o Matplotlib precisa de uma pasta de cache e de um backend sem tela.
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib")  # noqa: S108
@@ -31,7 +37,7 @@ def partida() -> dict:
 
 
 @router.get("/bibliotecas")
-def bibliotecas() -> dict:
+def bibliotecas(admin: Administrador) -> dict:
     medidas = []
     for nome in BIBLIOTECAS:
         ja_carregada = nome in sys.modules

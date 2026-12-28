@@ -1,6 +1,6 @@
-# Segurança — registro das Fases 0 a 5
+# Segurança — registro das Fases 0 a 6
 
-Complementa a seção 8.1 do plano. Atualizar a cada fase.
+Complementa a seção 8.1 do plano. Atualizar a cada fase. A revisão pelo nível 1 do OWASP ASVS 5.0, requisito por requisito, está em [`asvs-nivel1.md`](asvs-nivel1.md).
 
 ## Controles já implantados
 
@@ -84,12 +84,63 @@ Limite conhecido: a sessão fica no armazenamento do navegador, legível por um 
 | Gráficos desenhados sem o pyplot, com uma trava para o estado global do Matplotlib: duas requisições simultâneas não misturam figuras | `backend/app/analise/graficos.py` |
 | O SVG dos gráficos aparece na tela como imagem (`<img>` com endereço `data:`), em que o navegador não executa scripts | `frontend/components/web/analise/Resultados.tsx` |
 
+### Acrescentados na Fase 6 (ADR 0011)
+
+| Controle | Onde |
+|---|---|
+| Política de conteúdo (CSP) na interface: só o próprio site, o Supabase e as imagens do OpenStreetMap; `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`; `'unsafe-inline'` só em scripts e estilos (D59) | `frontend/next.config.ts` |
+| HSTS de dois anos com subdomínios, `Cross-Origin-Opener-Policy: same-origin` e `Permissions-Policy` sem pagamento nem USB | `frontend/next.config.ts` |
+| API com HSTS, `Referrer-Policy: no-referrer` e CSP `default-src 'none'` em toda resposta, exceto a página da documentação | `backend/app/principal.py`, `backend/tests/test_saude.py` |
+| Troca de senha pela própria pessoa, com a senha atual; encerra todas as sessões, inclusive as dos aparelhos de coleta (D63) | `backend/app/api/contas.py`, `frontend/app/(web)/perfil/page.tsx` |
+| Senhas recusadas: menos de 10 caracteres, mais de 72 bytes, igual ao e-mail ou entre as 9.126 mais usadas (D63) | `backend/app/dominio/senhas.py`, `backend/app/recursos/senhas-comuns.txt` |
+| 5 recusas da senha atual em 15 minutos suspendem a troca de senha da pessoa; cada recusa entra na auditoria | `backend/app/api/contas.py` |
+| Ao sair, por qualquer caminho, a aba esquece as análises guardadas nela | `frontend/lib/api.ts` |
+| `/api/v1/diagnostico/bibliotecas` só para a administração (D65) | `backend/app/api/diagnostico.py` |
+| Cópia semanal do banco cifrada com age, só com a chave pública no GitHub; restauração que revoga de novo os privilégios dos papéis públicos e confere a segurança em nível de linha (D60) | `scripts/copia_do_banco.sh`, `scripts/restaurar_copia.sh`, `scripts/privilegios_apos_restaurar.sql`, `docs/operacao/copia-do-banco.md` |
+| Tarefa diária que mantém o projeto ativo, com permissões vazias no GitHub (D61) | `.github/workflows/manter-ativo.yml` |
+| Auditoria semanal das dependências, além da feita a cada envio (D66) | `.github/workflows/auditoria-semanal.yml` |
+| Acessibilidade conferida pelo axe-core também nas telas do aplicativo de coleta | `frontend/tests/e2e/coleta-app.spec.ts` |
+
 Limite conhecido: a chave mestra é o ponto mais sensível desta fase. Quem a tiver, junto com uma exportação, pode testar os CPFs possíveis e desfazer os códigos. Ela não vai para o repositório, para o banco nem para o chat. Se vazar, deve ser trocada, e os códigos antigos deixam de casar com os novos.
+
+## Defesas contra tentativas de senha
+
+Atende aos requisitos 6.1.1 e 6.3.1 do ASVS 5.0. As defesas são estas, em camadas:
+
+1. **Sem cadastro público** (`enable_signup: false`). Só entra quem recebeu um link de uso único. O código do link tem 256 bits, vale por 72 horas e é guardado só como resumo: não há o que adivinhar.
+2. **Senhas difíceis de adivinhar** (D63). Pelo menos 10 caracteres e nenhuma das 9.126 senhas mais usadas. Uma lista de senhas vazadas perde a maior parte do efeito.
+3. **Limite por endereço IP no serviço de contas.** Valores do Supabase: 300 entradas e 300 conferências de código a cada 5 minutos por endereço IP, e 150 renovações de sessão (`supabase/config.jsonc`; no projeto remoto, em **Authentication → Rate Limits**).
+4. **Código de segurança na entrada** (TOTP), opcional para todos e recomendado para a administração e a coordenação. Com ele, a senha sozinha não basta.
+5. **Limite por pessoa na troca de senha.** A conferência da senha atual parte do servidor da plataforma. Por isso, o limite por IP do item 3 valeria para todas as pessoas juntas. A plataforma conta as recusas de cada pessoa: 5 em 15 minutos suspendem a troca.
+6. **PIN do aparelho.** O PIN do aplicativo de coleta protege os dados guardados no aparelho, não a conta. Ver os limites conhecidos abaixo.
+
+**Sem bloqueio de conta.** Errar a senha não bloqueia a conta, de propósito: bloquear permitiria a qualquer pessoa, só com o e-mail de alguém da equipe, impedi-la de trabalhar em campo (bloqueio malicioso). A suspensão do item 5 atinge só a troca de senha, e só quem já tem a sessão aberta. Entrar continua possível.
+
+**Recomendação ao coordenador.** A equipe é pequena, e entra de poucos lugares. Reduzir as entradas por IP no projeto remoto para 30 a cada 5 minutos ainda deixa folga para seis pessoas no mesmo escritório e corta o volume de um ataque por um único endereço. Fica a critério do coordenador, por ser configuração do projeto remoto.
+
+## Prazos de correção de dependências
+
+Atende aos requisitos 15.1.1 e 15.2.1 do ASVS 5.0. O prazo conta a partir da publicação de uma versão corrigida. A gravidade é a do aviso (CVSS ou classificação do GitHub). O risco real na plataforma pode reduzir a urgência, desde que a redução fique registrada.
+
+| Gravidade | Dependência de produção | Só de desenvolvimento ou build |
+|---|---|---|
+| Crítica | 2 dias úteis | 30 dias |
+| Alta | 7 dias | 30 dias |
+| Moderada | 30 dias | na revisão seguinte, até 90 dias |
+| Baixa | na revisão seguinte, até 90 dias | na revisão seguinte, até 90 dias |
+
+- **Sem versão corrigida:** em até 7 dias, avaliar se o trecho vulnerável é alcançável na plataforma. Se não for, registrar a exceção abaixo, com a justificativa, e revê-la a cada 30 dias ou a cada fase. Se for, contornar: desligar o recurso, trocar a biblioteca ou filtrar a entrada.
+- **Atualização geral:** a cada fase, ou a cada três meses na operação, atualizar as dependências diretas para a versão estável mais recente compatível e rodar todos os testes.
+- **Como se fica sabendo:** a integração contínua audita a cada envio, e a tarefa semanal (`auditoria-semanal.yml`) audita toda segunda-feira, mesmo sem envio. A falha chega por e-mail a quem cuida do repositório.
 
 ## Pendências que dependem do coordenador
 
 1. ~~Desligar o cadastro público no projeto remoto~~ — feito pelo coordenador em 27/12/2026.
 2. ~~Conferir a região das funções~~ — a API responde em `gru1` (São Paulo).
+3. Ligar as tarefas do banco: gerar a chave do age, guardá-la fora do GitHub e criar o segredo e as variáveis (`docs/operacao/copia-do-banco.md`).
+4. Testar a restauração da cópia num projeto novo e vazio do Supabase, criado pelo coordenador.
+5. Conferir, no projeto remoto, os limites de **Authentication → Rate Limits** (seção "Defesas contra tentativas de senha").
+6. Depois de publicar, repetir a conferência dos cabeçalhos (`asvs-nivel1.md`, última seção).
 
 ## Exceção registrada na auditoria de dependências
 
@@ -97,7 +148,13 @@ Limite conhecido: a chave mestra é o ponto mais sensível desta fase. Quem a ti
 |---|---|---|---|
 | CVE-2026-137940 | Pillow 13.0.0 (dependência indireta do Matplotlib) | Sem versão corrigida publicada em 27/12/2026 | Afeta `ImageMath` (divisão e módulo) com imagens TIFF não confiáveis. A plataforma não usa `ImageMath` nem abre TIFF de terceiros. Revisar a cada fase e remover a exceção quando houver correção. |
 
-Fora da exceção: em 28/12/2026, `npm audit` com as dependências de desenvolvimento acusa um ReDoS moderado no `semver` 7.0.0 a 7.8.5 (GHSA-rfgr-cjwv-66j6), usado pelo `@serwist/turbopack` só durante o build, ainda sem correção. Ele não chega à produção, e a CI, que audita só as dependências de produção a partir do nível alto, não o acusa. Revisto na Fase 5 (28/12/2026): continua sem correção e só no build; as dependências de produção não têm vulnerabilidades conhecidas (`npm audit --omit=dev`: 0; `pip-audit`: nenhuma além da exceção do Pillow). As bibliotecas novas da Fase 5 (XlsxWriter na produção; openpyxl só nos testes) entraram na auditoria. Revisar na Fase 6.
+Fora da exceção: em 28/12/2026, `npm audit` com as dependências de desenvolvimento acusa um ReDoS moderado no `semver` 7.0.0 a 7.8.5 (GHSA-rfgr-cjwv-66j6), usado pelo `@serwist/turbopack` só durante o build, ainda sem correção. Ele não chega à produção, e a CI, que audita só as dependências de produção a partir do nível alto, não o acusa. Revisto na Fase 5 (28/12/2026): continua sem correção e só no build; as dependências de produção não têm vulnerabilidades conhecidas (`npm audit --omit=dev`: 0; `pip-audit`: nenhuma além da exceção do Pillow). As bibliotecas novas da Fase 5 (XlsxWriter na produção; openpyxl só nos testes) entraram na auditoria.
+
+Revisto na Fase 6 (28/12/2026), já pelos prazos da seção "Prazos de correção de dependências":
+
+- Pillow: ainda sem versão corrigida (`pip-audit` não aponta correção). O trecho afetado continua fora de alcance: a plataforma só chega ao Pillow pelo Matplotlib, ao gravar os gráficos em PNG, e não usa `ImageMath` nem abre TIFF. A exceção continua, e será revista a cada 30 dias.
+- `semver` (moderada, só no build): continua sem correção e fora da produção, dentro do prazo de 90 dias das dependências de desenvolvimento.
+- Produção: `npm audit --omit=dev` sem vulnerabilidades; `pip-audit` sem outras além da do Pillow.
 
 ## Limites conhecidos (por desenho)
 
@@ -106,4 +163,8 @@ Fora da exceção: em 28/12/2026, `npm audit` com as dependências de desenvolvi
 - Sem rede, a revogação de um aparelho não o alcança; vale no contato seguinte.
 - A limpeza dos dados do navegador pelo próprio usuário apaga o que ainda não foi enviado. Mitigação: aviso sem internet (D21) e cópia de segurança cifrada com a chave pública da pesquisa (D20), ambos implantados.
 - O servidor de imagens do OpenStreetMap recebe o endereço IP de quem abre o mapa e as áreas vistas (não os pontos nem os números da pesquisa). Para retirar até isso, basta trocar o fornecedor de imagens (ADR 0009).
-- As rotas `/api/v1/diagnostico/*` são públicas na Fase 0 e não expõem dados. Serão restritas ou removidas na Fase 1.
+- A rota `/api/v1/diagnostico/partida` continua pública: devolve só a idade do processo e o número de pedidos atendidos, para a medição da partida a frio. A `/bibliotecas` é só da administração desde a Fase 6 (D65). A documentação da API (`/api/v1/docs`) também é pública: o código é aberto, e ela não mostra dados nem segredos.
+- A CSP aceita scripts embutidos na página (`'unsafe-inline'`), porque o Next.js os usa para hidratar as telas estáticas, e um *nonce* obrigaria a gerar cada página a cada pedido, o que tiraria a coleta do ar sem internet (ADR 0011). As demais diretivas continuam restritas, e a interface não insere HTML vindo de fora (`asvs-nivel1.md`, 1.2.1).
+- A cópia semanal do banco não leva as fotos, os áudios e os vídeos do Storage, as configurações do serviço de contas nem as variáveis da Vercel, inclusive a `CHAVE_PSEUDONIMIZACAO` (D60). Ela deve ser guardada à parte, longe da chave do age.
+- Os links temporários do Storage levam uma assinatura no endereço: valem 10 minutos para um arquivo, ou uma vez, no envio (D64).
+- O servidor confere o tipo declarado e o tamanho das mídias, não os primeiros bytes do arquivo. Ele nunca abre as mídias (D64).

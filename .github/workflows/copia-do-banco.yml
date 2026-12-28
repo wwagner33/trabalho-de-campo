@@ -1,0 +1,44 @@
+name: Cópia semanal do banco
+
+# Exportação cifrada do banco do Supabase (plano, seção 8.1; ADR 0011, D60). O plano gratuito não tem cópias
+# automáticas (SUPABASE, 2026b). Liga-se com a variável TAREFAS_DO_BANCO = ligadas, depois de cadastrar o
+# segredo URL_DO_BANCO_SESSAO e a variável DESTINATARIO_AGE (ver docs/operacao/copia-do-banco.md).
+
+on:
+  schedule:
+    - cron: "0 6 * * 0" # domingo, 3h em Fortaleza (UTC-3)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copia-do-banco
+  cancel-in-progress: false
+
+jobs:
+  copia:
+    name: Exportar e cifrar
+    if: vars.TAREFAS_DO_BANCO == 'ligadas'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Instalar o age 1.4.0 (soma SHA-256 conferida)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/age.tar.gz" https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+          echo "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  $RUNNER_TEMP/age.tar.gz" | sha256sum -c -
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/age.tar.gz"
+          sudo install "$RUNNER_TEMP/age/age" /usr/local/bin/age
+      - name: Exportar o banco pelo pooler em modo sessão (IPv4)
+        env:
+          URL_DO_BANCO: ${{ secrets.URL_DO_BANCO_SESSAO }}
+          DESTINATARIO_AGE: ${{ vars.DESTINATARIO_AGE }}
+        run: bash scripts/copia_do_banco.sh "$RUNNER_TEMP/copia"
+      # Repositório público: o arquivo só é útil a quem tem a chave privada do age, guardada fora do GitHub.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copia-do-banco-${{ github.run_number }}
+          path: ${{ runner.temp }}/copia/*.age
+          retention-days: 90
+          if-no-files-found: error

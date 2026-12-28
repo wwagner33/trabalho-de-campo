@@ -1,9 +1,10 @@
-# Roteiro de teste nos aparelhos — Fases 0, 3, 4 e 5
+# Roteiro de teste nos aparelhos — Fases 0, 3, 4, 5 e 6
 
 **Parte 1 (Fase 0):** confirmar, em aparelhos reais, que o navegador guarda dados, fotos e localização sem internet (plano, Fase 0, entrega 4).
 **Parte 2 (Fase 3):** saída de campo simulada com o aplicativo de coleta (plano, Fase 3, validação pelo solicitante).
 **Parte 3 (Fase 4):** acompanhar no computador, pelo monitoramento, uma coleta feita por outra pessoa no celular (plano, Fase 4, validação pelo solicitante).
 **Parte 4 (Fase 5):** conferir no computador a análise e a exportação com uma ferramenta estatística de sua preferência (plano, Fase 5, validação pelo solicitante).
+**Parte 5 (Fase 6):** matriz de aparelhos e navegadores (plano, seção 9.4), com a política de conteúdo (CSP) ligada, e a primeira carga medida num celular de verdade (D62).
 **Tempo estimado:** cerca de 15 minutos por aparelho, mais o tempo de reiniciar.
 **Aparelhos previstos:** 3 Android (decisão D17). iPhone/iPad ficam para quando houver um disponível.
 
@@ -164,3 +165,31 @@ Mantenha o aplicativo instalado nos aparelhos durante as Fases 1 a 3 e abra-o de
 | Ferramenta usada | Passos concluídos | Diferenças encontradas |
 |---|---|---|
 | | / 10 | |
+
+# Parte 5 — Matriz de aparelhos e navegadores (Fase 6)
+
+**Tempo estimado:** 20 minutos por aparelho ou navegador. **Pré-requisitos:** Fases 1 a 6 publicadas. Pode ser feita junto com o piloto (`docs/piloto/roteiro.md`).
+
+A Fase 6 ligou uma política de conteúdo (CSP) que bloqueia o que vier de fora da plataforma, do Supabase e do mapa. Os testes automáticos rodam só no Chrome. Esta parte confere os demais navegadores e os aparelhos de verdade.
+
+**No celular (Android com Chrome; iPhone com Safari, se houver)**
+
+1. Num celular recém-reiniciado, com dados móveis 4G (sem Wi-Fi), abra <https://trabalho-de-campo-ten.vercel.app/coleta> pela primeira vez e cronometre até a tela "Crie um PIN de 6 números" aceitar o toque. Meta: 3 s (D62). Anote o tempo e o sinal (barras).
+2. Instale o aplicativo e habilite o aparelho (Parte 2, passos 1 a 3).
+3. Em modo avião, feche e abra o aplicativo pelo ícone. Cronometre até o PIN aceitar o toque. Meta: 1 s.
+4. Ainda sem internet, preencha um formulário com foto, áudio e vídeo. A foto aparece em miniatura, e o áudio toca antes de finalizar.
+5. Volte a internet e envie. Na web, a foto, o áudio e o vídeo do formulário abrem.
+
+**No computador (Chrome, Edge, Firefox e Safari, se houver)**
+
+6. Entre com a conta da coordenação. Abra **Monitoramento**: o mapa mostra as imagens do OpenStreetMap e os pontos.
+7. Abra **Analisar** e gere um gráfico de barras. O gráfico aparece com a tabela.
+8. Abra **Exportar dados** e baixe um CSV. O arquivo ZIP chega inteiro.
+9. Em **Meu perfil**, troque a senha. A plataforma pede para entrar de novo, e a senha nova funciona. Num celular habilitado com a mesma conta, toque em **Entrar de novo** antes do próximo envio.
+10. Em qualquer passo, abra o console do navegador (tecla F12, aba **Console**) e anote mensagens com "Content Security Policy" ou "CSP". Nenhuma deve aparecer.
+
+## Anotações da Parte 5
+
+| Aparelho ou navegador | Versão | Primeira carga (s) | Abertura sem internet (s) | Passos concluídos | Mensagens de CSP |
+|---|---|:-:|:-:|---|---|
+| | | | | / 10 | |

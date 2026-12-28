@@ -1,5 +1,8 @@
 // Sessão (Supabase Auth) e chamadas à API. O navegador nunca consulta o banco: tudo passa por /api/v1.
-import { AuthClient } from "@supabase/auth-js";
+// O cliente do serviço de contas é carregado só quando usado (carga tardia; FOWLER, 2002): fica fora da primeira
+// carga da coleta, que precisa abrir rápido em rede móvel (plano, seção 8.4). O service worker guarda o pedaço
+// separado como os demais, e ele continua disponível sem internet.
+import type { AuthClient } from "@supabase/auth-js";
 
 type Contas = InstanceType<typeof AuthClient>;
 
@@ -38,18 +41,23 @@ export const configuracaoPublica = (): Promise<ConfiguracaoPublica> => pedir("/c
 
 /** Cliente do serviço de contas; endereço e chave pública vêm da API, para não depender do momento do build. */
 export function contas(): Promise<Contas> {
-  cliente ??= configuracaoPublica()
-    .then(
-      (c) =>
-        new AuthClient({
-          url: `${c.supabase_url}/auth/v1`,
-          headers: { apikey: c.supabase_chave_publica },
-          storageKey: "tdc-sessao",
-          autoRefreshToken: true,
-          persistSession: true,
-          detectSessionInUrl: false,
-        }),
-    )
+  cliente ??= Promise.all([configuracaoPublica(), import("@supabase/auth-js")])
+    .then(([c, { AuthClient }]) => {
+      const novo = new AuthClient({
+        url: `${c.supabase_url}/auth/v1`,
+        headers: { apikey: c.supabase_chave_publica },
+        storageKey: "tdc-sessao",
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: false,
+      });
+      // Observador (GAMMA et al., 1994): ao sair por qualquer caminho (botão, troca de senha, renovação recusada), a
+      // aba esquece as análises guardadas nela (ASVS 5.0, 14.3.1). A sessão do serviço de contas o próprio cliente apaga.
+      novo.onAuthStateChange((evento) => {
+        if (evento === "SIGNED_OUT") sessionStorage.clear();
+      });
+      return novo;
+    })
     .catch((erro) => {
       cliente = undefined; // permite tentar de novo
       throw erro;

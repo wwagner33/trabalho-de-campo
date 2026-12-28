@@ -27,7 +27,7 @@ import {
 } from "./banco";
 import { cifrar, novoId, sha256 } from "./cifra";
 import { escreverCopia } from "./copia";
-import { emFila } from "./fila";
+import { coalescer, emFila } from "./fila";
 import type { Aparelho } from "./rede";
 import { dentroDoPeriodo, midiasDasRespostas, montarEnvio, montarRelatorio, motivoParaNaoComecar } from "./regras";
 import { midiasDe } from "./sincronizar";
@@ -75,11 +75,23 @@ async function ler(k: CryptoKey, id: string): Promise<[FormularioLocal, Conteudo
 
 export const lerFormulario = ler;
 
-export const salvarEdicao = (k: CryptoKey, id: string, edicao: Edicao) =>
-  emFila(async () => {
-    const [f, c] = await ler(k, id);
-    await gravarFormulario(k, f, { ...c, edicao });
+/** Nome da medida (User Timing; W3C, 2026) do toque à gravação cifrada, conferida no teste de desempenho (seção 8.4). */
+export const MEDIDA_SALVAMENTO = "tdc:salvamento";
+
+// Coalescida: a cada toque vale a edição mais recente; não se enfileira uma gravação por letra digitada (fila.ts).
+const gravarEdicao = coalescer<{ k: CryptoKey; edicao: Edicao }>(async (id, { k, edicao }) => {
+  const [f, c] = await ler(k, id);
+  await gravarFormulario(k, f, { ...c, edicao });
+});
+
+export const salvarEdicao = (k: CryptoKey, id: string, edicao: Edicao) => {
+  const inicio = performance.now();
+  return gravarEdicao(id, { k, edicao }).finally(() => {
+    // A coleta de um dia inteiro não acumula medidas na memória: recomeça a cada 200.
+    if (performance.getEntriesByName(MEDIDA_SALVAMENTO, "measure").length >= 200) performance.clearMeasures(MEDIDA_SALVAMENTO);
+    performance.measure(MEDIDA_SALVAMENTO, { start: inicio });
   });
+};
 
 export const gravarGps = (k: CryptoKey, id: string, gps: Gps) =>
   emFila(async () => {

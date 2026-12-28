@@ -3,7 +3,9 @@
 Uso:
     python3 scripts/medir_partida_fria.py https://SEU-ENDERECO.vercel.app [--rodadas 3] [--espera 900]
 
-Cada rodada faz: (1) /api/v1/saude, (2) /api/v1/saude de novo, (3) /api/v1/diagnostico/bibliotecas.
+Cada rodada faz: (1) /api/v1/diagnostico/partida, que diz se o processo é novo, e (2) /api/v1/saude, já com o
+processo quente. Desde a Fase 6, a rota que mede a carga das bibliotecas científicas é só da administração (D65); a
+medida dela na Vercel está no ADR 0004, e a da primeira análise, em backend/tests/test_desempenho.py.
 Entre as rodadas, espera alguns minutos (padrão: 15) para que a função "esfrie".
 Usa somente a biblioteca padrão do Python.
 """
@@ -24,13 +26,10 @@ def pedir(url: str) -> tuple[float, dict]:
 def rodada(base: str) -> dict:
     ms1, c1 = pedir(f"{base}/api/v1/diagnostico/partida")
     ms2, _ = pedir(f"{base}/api/v1/saude")
-    ms3, c3 = pedir(f"{base}/api/v1/diagnostico/bibliotecas")
     return {
         "primeira_requisicao_ms": round(ms1),
         "processo_novo": c1["requisicoes_atendidas"] <= 1,
         "segunda_requisicao_ms": round(ms2),
-        "bibliotecas_ms_no_servidor": c3["total_ms"],
-        "bibliotecas_requisicao_ms": round(ms3),
     }
 
 

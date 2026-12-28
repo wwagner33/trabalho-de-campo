@@ -16,6 +16,7 @@ import {
   textoDaResposta,
 } from "@/lib/coleta/regras";
 import type { ConteudoFormulario, FormularioLocal, Pacote } from "@/lib/coleta/banco";
+import { coalescer, emFila } from "@/lib/coleta/fila";
 import { montar } from "./montar";
 
 const ITERACOES_TESTE = 1000; // o aplicativo usa 220 mil; aqui só se confere o comportamento
@@ -244,5 +245,72 @@ describe("cópia de segurança (TDC1)", () => {
   it("dá ao arquivo um nome simples", () => {
     expect(nomeDaCopia("Pesquisa Agrária — Caucaia", em("2026-12-27T15:04:00Z"), 1, 1)).toBe("copia-pesquisa-agraria-caucaia-202612271504.tdc");
     expect(nomeDaCopia("X", em("2026-12-27T15:04:00Z"), 2, 3)).toBe("copia-x-202612271504-parte-2-de-3.tdc");
+  });
+});
+
+describe("gravação coalescida (o último vence)", () => {
+  /** Ocupa a fila serial até a função devolvida ser chamada. */
+  async function ocuparFila(): Promise<() => Promise<void>> {
+    let soltar!: () => void;
+    let comecou!: () => void;
+    const inicio = new Promise<void>((r) => (comecou = r));
+    const fim = emFila(() => {
+      comecou();
+      return new Promise<void>((r) => (soltar = r));
+    });
+    await inicio;
+    return async () => {
+      soltar();
+      await fim;
+    };
+  }
+
+  it("valores que chegam enquanto a gravação espera viram uma gravação só, com o mais recente", async () => {
+    const liberar = await ocuparFila();
+    const gravados: [string, number][] = [];
+    const gravar = coalescer<number>(async (chave, valor) => void gravados.push([chave, valor]));
+    const promessas = [1, 2, 3, 4, 5].map((v) => gravar("f1", v));
+    const outra = gravar("f2", 9);
+    expect(new Set(promessas).size).toBe(1);
+    await liberar();
+    await Promise.all([...promessas, outra]);
+    expect(gravados).toEqual([
+      ["f1", 5],
+      ["f2", 9],
+    ]);
+  });
+
+  it("um valor que chega durante a gravação entra numa gravação nova, depois dela", async () => {
+    const gravados: number[] = [];
+    let soltar!: () => void;
+    let comecou!: () => void;
+    const emCurso = new Promise<void>((r) => (comecou = r));
+    const gravar = coalescer<number>(async (_, valor) => {
+      if (valor === 1) {
+        comecou();
+        await new Promise<void>((r) => (soltar = r));
+      }
+      gravados.push(valor);
+    });
+    const primeira = gravar("f1", 1);
+    await emCurso;
+    const segunda = gravar("f1", 2);
+    expect(segunda).not.toBe(primeira);
+    soltar();
+    await Promise.all([primeira, segunda]);
+    expect(gravados).toEqual([1, 2]);
+  });
+
+  it("uma falha chega a todos os pedidos coalescidos e não trava a fila", async () => {
+    const gravar = coalescer<number>(async (_, valor) => {
+      if (valor === 2) throw new Error("sem espaço");
+    });
+    const liberar = await ocuparFila();
+    const a = gravar("f1", 1);
+    const b = gravar("f1", 2);
+    await liberar();
+    await expect(a).rejects.toThrow("sem espaço");
+    await expect(b).rejects.toThrow("sem espaço");
+    await expect(gravar("f1", 3)).resolves.toBeUndefined();
   });
 });

@@ -9,6 +9,18 @@ from app.api import admin, analise, coleta, contas, diagnostico, envios, formula
 
 MAX_CORPO = 2 * 1024 * 1024  # o maior formulário possível cabe com folga
 
+# Cabeçalhos de segurança de toda resposta da API (ASVS 5.0, requisitos 3.4.1 e 3.4.3; ADR 0011).
+# HSTS por dois anos, acima do mínimo de um ano; o navegador o ignora fora de HTTPS (no ambiente local).
+CABECALHOS = {
+    "X-Content-Type-Options": "nosniff",
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+    "Referrer-Policy": "no-referrer",
+}
+# A API só devolve dados e arquivos para baixar: nenhuma resposta dela pode carregar script, estilo ou moldura.
+CSP_DA_API = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+# A página da documentação (Swagger UI) busca script e estilo em um CDN e por isso fica fora da política.
+PAGINAS_DA_DOCUMENTACAO = {"/api/v1/docs", "/api/v1/docs/oauth2-redirect"}
+
 
 def criar_app() -> FastAPI:
     app = FastAPI(
@@ -28,7 +40,9 @@ def criar_app() -> FastAPI:
         else:
             resposta = await call_next(request)
         resposta.headers["Cache-Control"] = "no-store"
-        resposta.headers["X-Content-Type-Options"] = "nosniff"
+        resposta.headers.update(CABECALHOS)
+        if request.url.path not in PAGINAS_DA_DOCUMENTACAO:
+            resposta.headers["Content-Security-Policy"] = CSP_DA_API
         return resposta
 
     @app.exception_handler(RequestValidationError)

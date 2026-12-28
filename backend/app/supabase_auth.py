@@ -39,3 +39,25 @@ def definir_senha(usuario_id: str, senha: str) -> None:
         raise HTTPException(422, "Senha recusada por ser fraca. Escolha outra, mais longa.")
     if r.is_error:
         raise HTTPException(502, "Não foi possível gravar a senha. Tente de novo.")
+
+
+def conferir_senha(email: str, senha: str) -> bool:
+    """Confere a senha atual pela entrada normal do serviço de contas, que aplica os próprios limites de tentativas
+    (ASVS 5.0, 6.3.1). A sessão aberta para a conferência é encerrada por quem chama, com as demais."""
+    try:
+        r = httpx.post(
+            f"{url_supabase()}/auth/v1/token",
+            params={"grant_type": "password"},
+            headers={"apikey": obter("SUPABASE_PUBLISHABLE_KEY")},
+            json={"email": email, "password": senha},
+            timeout=15,
+        )
+    except httpx.HTTPError as erro:
+        raise HTTPException(502, "O serviço de contas não respondeu. Tente de novo.") from erro
+    if r.status_code == 429:
+        raise HTTPException(429, "Muitas tentativas seguidas. Espere alguns minutos e tente de novo.")
+    if r.status_code in (400, 401):
+        return False
+    if r.is_error:
+        raise HTTPException(502, "O serviço de contas não respondeu. Tente de novo.")
+    return True

@@ -1,6 +1,7 @@
 "use client";
 
 // Aplicativo de coleta (Fase 3): funciona sem internet e envia quando há conexão.
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Cabecalho } from "@/components/Cabecalho";
 import { ControleTamanhoLetra } from "@/components/TamanhoLetra";
@@ -9,16 +10,27 @@ import { Entrar } from "@/components/web/Entrar";
 import { contarPendentes, lerConfig, lerSecreto, pedirPersistencia } from "@/lib/coleta/banco";
 import type { Aparelho } from "@/lib/coleta/rede";
 import { bloquear, chave, lerTrava, useDesbloqueado, vigiarUso } from "@/lib/coleta/sessao";
-import { sincronizar as sincronizarAgora } from "@/lib/coleta/sincronizar";
 import { CriarPin, Desbloquear, Habilitar } from "./Acesso";
 import { ContextoColeta, type Coleta as ContextoApp, type Sincronia, type TelaApp } from "./contexto";
-import { Copia } from "./Copia";
-import { Detalhe, Formularios } from "./Formularios";
-import { Inicio } from "./Inicio";
-import { Mais } from "./Mais";
-import { Preencher } from "./Preencher";
-import { Relatorios } from "./Relatorios";
 import { Tela } from "./ui";
+
+// Carga tardia (FOWLER, 2002): as telas de depois do desbloqueio e a sincronização ficam fora da primeira carga,
+// que precisa abrir rápido em rede móvel (plano, seção 8.4). O service worker guarda todos os pedaços na
+// instalação, então eles continuam disponíveis sem internet.
+const abrindo = () => (
+  <Tela titulo="Abrindo…">
+    <p role="status">Abrindo…</p>
+  </Tela>
+);
+const Inicio = dynamic(() => import("./Inicio").then((m) => m.Inicio), { loading: abrindo });
+const Preencher = dynamic(() => import("./Preencher").then((m) => m.Preencher), { loading: abrindo });
+const Formularios = dynamic(() => import("./Formularios").then((m) => m.Formularios), { loading: abrindo });
+const Detalhe = dynamic(() => import("./Formularios").then((m) => m.Detalhe), { loading: abrindo });
+const Relatorios = dynamic(() => import("./Relatorios").then((m) => m.Relatorios), { loading: abrindo });
+const Copia = dynamic(() => import("./Copia").then((m) => m.Copia), { loading: abrindo });
+const Mais = dynamic(() => import("./Mais").then((m) => m.Mais), { loading: abrindo });
+const sincronizarAgora: (typeof import("@/lib/coleta/sincronizar"))["sincronizar"] = (...a) =>
+  import("@/lib/coleta/sincronizar").then((m) => m.sincronizar(...a));
 
 const INTERVALO_SINCRONIA = 5 * 60_000;
 
