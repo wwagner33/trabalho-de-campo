@@ -196,6 +196,9 @@ NA_PESQUISA = {
         {"limite_pendentes": 50, "lembrete_copia_formularios": 10, "lembrete_copia_horas": 12, "cota_video_mb": 100},
         {"coordenador"},
     ),
+    # Fase 4. A equipe de campo vê só o próprio progresso (test_monitoramento.py).
+    "ver monitoramento": ("GET", "/monitoramento", None, {"coordenador", "pesquisador", "campo"}),
+    "ver pontos do mapa": ("GET", "/monitoramento/pontos", None, {"coordenador", "pesquisador", "campo"}),
 }
 # O que precisa existir antes da ação (feito pela coordenação).
 PREPARO = {

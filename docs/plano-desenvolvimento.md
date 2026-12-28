@@ -114,6 +114,12 @@ Demonstrar, com uma pesquisa demonstrativa e uma equipe de até 10 pessoas, que 
 | D40 | Período e expurgo (Fase 3, a confirmar) | O aplicativo não começa formulário fora do período; passado o prazo de envio (P9), a pesquisa sai do aparelho e os formulários já enviados são apagados com aviso; os não enviados ficam |
 | D41 | Limites no aparelho (Fase 3, a confirmar) | Até 100 itens sem envio no aparelho (o limite é o da pesquisa, ajustável pela coordenação) e 30 MB livres para começar um formulário |
 | D42 | Prova da Fase 0 (Fase 3, a confirmar) | Mantida em `/coleta/teste`, com link na primeira tela do aplicativo, para o reteste dos aparelhos; `/coleta` passa a ser o aplicativo de coleta |
+| D43 | Indicadores do painel (Fase 4, a confirmar) | "Recebido" é o formulário gravado no servidor, e a retificação não conta de novo; percentual = recebidos ÷ meta × 100, com uma casa decimal e sem teto (a meta pode ser ultrapassada); o geral é a soma dos recebidos sobre a soma das metas; dias contados no fuso de Fortaleza (ADR 0009) |
+| D44 | Ponto fora do município (Fase 4, a confirmar) | Sinalizado quando o ponto está a mais de 250 m do município informado, ou a mais do que a precisão declarada pelo GPS, o que for maior, por causa da simplificação da malha intermediária do IBGE |
+| D45 | Hora divergente (Fase 4, a confirmar) | Diferença de mais de 10 minutos entre o relógio do aparelho, enviado com cada lote, e o do servidor; ou finalização mais de 10 minutos depois do recebimento |
+| D46 | Pendências do aparelho (Fase 4, a confirmar) | Informadas pelo aplicativo a cada sincronização, por pesquisa (formulários e relatórios à espera); o painel mostra a soma dos aparelhos não revogados com a hora da informação |
+| D47 | Quem vê o monitoramento (Fase 4, a confirmar) | Coordenação e pesquisadores veem a pesquisa inteira; a equipe de campo vê só o próprio progresso, inclusive no mapa e na tabela de pessoas |
+| D48 | Mapa do monitoramento (Fase 4, a confirmar) | Fundo do OpenStreetMap só na web da coordenação, dentro da política de uso da OSMF, que veda o uso sem internet; pontos agrupados (raio de 56 px) e desenhados em canvas; fluidez aceita quando, com a CPU 4 vezes mais lenta, nenhuma tarefa da página passa de 200 ms ao mover o mapa com 500 pontos |
 
 ### 2.3 Premissas adotadas (confirmar ou corrigir na revisão)
 
@@ -1197,6 +1203,7 @@ Todas sob `/api/v1`, com autenticação por token, exceto as indicadas.
 | `POST /formularios/importar`; `GET /pesquisas/{id}/formulario/exportar?formato=md\|pdf[&versao=n]` | Markdown e PDF, do rascunho ou de uma versão |
 | `POST, GET /coleta/dispositivos`; `DELETE /coleta/dispositivos/{id}[?apagar=true]`; `GET /admin/usuarios/{id}/dispositivos` | Habilitar, listar e revogar aparelhos |
 | `POST /coleta/aparelho/situacao` | O aparelho confere se foi revogado (sem sessão; identificador e segredo no corpo) |
+| `POST /coleta/aparelho/pendencias` | O aparelho informa quantos formulários e relatórios de cada pesquisa ainda esperam envio |
 | `GET /coleta/pesquisas` | Pacote das pesquisas a baixar para uso offline |
 | `POST /coleta/sincronizar` | Lote de formulários, revisões e relatórios de campo (idempotente) |
 | `POST /coleta/midias/{id}/autorizar`; `POST /coleta/midias/{id}/confirmar` | URL assinada e confirmação do envio de mídia |
@@ -1205,7 +1212,7 @@ Todas sob `/api/v1`, com autenticação por token, exceto as indicadas.
 | `GET /pesquisas/{id}/midias/{midia}` | Link temporário para abrir uma foto, um áudio, um vídeo ou um anexo |
 | `POST /pesquisas/{id}/copias`; `POST /pesquisas/{id}/copias/{copia}/importar` | Enviar e importar a cópia de segurança |
 | `PUT /pesquisas/{id}/ajustes` | Ajustes da coleta (limite de pendências, lembrete da cópia, cota de vídeo) |
-| `GET /pesquisas/{id}/monitoramento`; `GET /pesquisas/{id}/monitoramento/pontos` | Indicadores; pontos em GeoJSON |
+| `GET /pesquisas/{id}/monitoramento[?municipio=c]`; `GET /pesquisas/{id}/monitoramento/pontos[?municipio=c]` | Indicadores (geral, por município, por pessoa, evolução diária e sinais de qualidade); pontos em GeoJSON |
 | `POST /pesquisas/{id}/analises`; `GET /pesquisas/{id}/analises/{analise}/script` | Executar análise; ver o script correspondente |
 | `POST /pesquisas/{id}/graficos` | Gerar gráfico (SVG ou PNG) |
 | `POST /pesquisas/{id}/exportacoes`; `POST /pesquisas/{id}/relatorios` | Exportar dados; gerar relatório em PDF |

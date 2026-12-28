@@ -111,8 +111,10 @@ def caminho_midia(pesquisa_id, dono_id, midia_id) -> str:
 class Contexto:
     """Pesquisas, versões e municípios lidos uma vez por lote."""
 
-    def __init__(self, banco: Connection, ator: dict):
+    def __init__(self, banco: Connection, ator: dict, desvio_relogio_s: int | None = None):
         self.banco, self.ator = banco, ator
+        # Diferença entre a hora do servidor e a do aparelho neste lote (None: cópia de segurança ou aparelho antigo).
+        self.desvio_relogio_s = desvio_relogio_s
         self._pesquisas: dict = {}
         self._formularios: dict = {}
         self._municipios: dict = {}
@@ -304,7 +306,7 @@ def _receber_envio(ctx: Contexto, item: Envio, coletor_id, dispositivo_id, orige
             """
             insert into submissao (id, pesquisa_id, versao, coletor_id, dispositivo_id, ponto, precisao_m, gps_em,
                                    municipio_detectado, iniciada_em, finalizada_em, origem, revisao_atual,
-                                   municipio_codigo, localidade)
+                                   municipio_codigo, localidade, desvio_relogio_s)
             values (:id, :p, :v, :c, :d,
                     case when cast(:lat as double precision) is null then null
                          else extensions.st_setsrid(extensions.st_makepoint(:lon, :lat), 4326) end,
@@ -314,7 +316,7 @@ def _receber_envio(ctx: Contexto, item: Envio, coletor_id, dispositivo_id, orige
                        and extensions.st_contains(
                              geom, extensions.st_setsrid(extensions.st_makepoint(:lon, :lat), 4326))
                      limit 1),
-                    :inicio, :fim, :origem, 0, :municipio, :localidade)
+                    :inicio, :fim, :origem, 0, :municipio, :localidade, :desvio)
             """,
             id=item.id,
             p=item.pesquisa_id,
@@ -330,6 +332,7 @@ def _receber_envio(ctx: Contexto, item: Envio, coletor_id, dispositivo_id, orige
             origem=origem,
             municipio=novas[0].municipio,
             localidade=novas[0].localidade,
+            desvio=ctx.desvio_relogio_s,
         )
     for m in novas_midias:
         executar(

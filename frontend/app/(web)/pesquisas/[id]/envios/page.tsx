@@ -17,7 +17,8 @@ interface Linha {
   municipio: string;
   municipio_detectado: number | null;
   municipio_detectado_nome: string | null;
-  sem_localizacao: boolean;
+  /** Sinais de qualidade calculados no servidor (os mesmos do monitoramento). */
+  sinais: { sem_localizacao: boolean; fora_do_municipio: boolean; gps_impreciso: boolean; hora_divergente: boolean };
   coletor: string;
   midias: number;
   midias_recebidas: number;
@@ -57,7 +58,6 @@ export default function PaginaEnvios() {
             </thead>
             <tbody>
               {lista.map((e) => {
-                const foraDoMunicipio = e.municipio_detectado !== null && e.municipio_detectado !== e.municipio_codigo;
                 return (
                   <tr key={e.id} className="border-b border-borda/40 align-top">
                     <td className="py-2 pr-3">
@@ -68,8 +68,14 @@ export default function PaginaEnvios() {
                     <td className="py-2 pr-3">
                       {e.municipio}
                       {e.localidade && ` · ${e.localidade}`}
-                      {foraDoMunicipio && <span className="block text-sm font-semibold text-ambar-texto">⚠ GPS em {e.municipio_detectado_nome}</span>}
-                      {e.sem_localizacao && <span className="block text-sm">Sem localização</span>}
+                      {e.sinais.fora_do_municipio && (
+                        <span className="block text-sm font-semibold text-ambar-texto">
+                          ⚠ GPS {e.municipio_detectado_nome ? `em ${e.municipio_detectado_nome}` : "fora do Ceará"}
+                        </span>
+                      )}
+                      {e.sinais.sem_localizacao && <span className="block text-sm">Sem localização</span>}
+                      {e.sinais.gps_impreciso && <span className="block text-sm">GPS com precisão acima de 100 m</span>}
+                      {e.sinais.hora_divergente && <span className="block text-sm">Hora do aparelho diferente da do servidor</span>}
                     </td>
                     <td className="py-2 pr-3">{e.coletor}</td>
                     <td className="py-2 pr-3 text-sm">

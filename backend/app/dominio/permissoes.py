@@ -25,6 +25,8 @@ ACOES_NA_PESQUISA: dict[str, frozenset[str]] = {
     "retificar_qualquer": frozenset({COORDENADOR}),
     "importar_copia": frozenset({COORDENADOR, PESQUISADOR, CAMPO}),
     "ajustar_coleta": frozenset({COORDENADOR}),
+    # Fase 4. A equipe de campo vê só o próprio progresso (filtro nas consultas, como em ver_envios).
+    "ver_monitoramento": frozenset({COORDENADOR, PESQUISADOR, CAMPO}),
 }
 
 

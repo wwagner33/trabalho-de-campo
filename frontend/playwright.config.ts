@@ -7,7 +7,7 @@ const executablePath = process.env.CHROME_PATH || undefined;
 // No Windows, use PYTHON=..\\.venv\\Scripts\\python.exe (o padrão serve para Linux e macOS com o ambiente ativado).
 const python = process.env.PYTHON || "python3";
 // Os testes de gestão e do aplicativo de coleta usam o Supabase local, configurado por scripts/preparar_local.py;
-// as provas da Fase 0 (coleta.spec.ts), não.
+// as provas da Fase 0 (coleta.spec.ts), não. O monitoramento (Fase 4) também usa o Supabase local.
 const variaveis = existsSync("../.env.local") ? " --env-file ../.env.local" : "";
 
 export default defineConfig({
@@ -38,6 +38,13 @@ export default defineConfig({
     {
       name: "computador",
       testMatch: "gestao.spec.ts",
+      use: { ...devices["Desktop Chrome"], launchOptions: { executablePath } },
+    },
+    {
+      // Monitoramento da Fase 4: painel no computador e a fluidez do mapa num celular emulado com a CPU mais lenta.
+      name: "monitoramento",
+      testMatch: "monitoramento.spec.ts",
+      timeout: 120_000,
       use: { ...devices["Desktop Chrome"], launchOptions: { executablePath } },
     },
   ],

@@ -1,7 +1,8 @@
-# Roteiro de teste nos aparelhos — Fases 0 e 3
+# Roteiro de teste nos aparelhos — Fases 0, 3 e 4
 
 **Parte 1 (Fase 0):** confirmar, em aparelhos reais, que o navegador guarda dados, fotos e localização sem internet (plano, Fase 0, entrega 4).
 **Parte 2 (Fase 3):** saída de campo simulada com o aplicativo de coleta (plano, Fase 3, validação pelo solicitante).
+**Parte 3 (Fase 4):** acompanhar no computador, pelo monitoramento, uma coleta feita por outra pessoa no celular (plano, Fase 4, validação pelo solicitante).
 **Tempo estimado:** cerca de 15 minutos por aparelho, mais o tempo de reiniciar.
 **Aparelhos previstos:** 3 Android (decisão D17). iPhone/iPad ficam para quando houver um disponível.
 
@@ -101,3 +102,35 @@ Mantenha o aplicativo instalado nos aparelhos durante as Fases 1 a 3 e abra-o de
 | | / 14 | |
 | | / 14 | |
 | | / 14 | |
+
+# Parte 3 — Acompanhar a coleta pelo monitoramento (Fase 4)
+
+**Tempo estimado:** 20 minutos. **Pré-requisitos:** Fases 1 a 4 publicadas; duas pessoas: uma no computador, na coordenação da pesquisa, e outra no celular, na equipe de campo, com o aparelho habilitado (Parte 2, passos 1 a 3). Use uma pesquisa fictícia com dois municípios e metas pequenas: o primeiro é aquele onde está a pessoa do celular (meta 5); o segundo, qualquer outro, longe dela (meta 3).
+
+**No computador**
+
+1. Abra a pesquisa e toque em **Monitoramento**. Confira: "0 de 8 formulários da meta", municípios com o contorno tracejado (nenhum envio) e "Atualiza sozinho a cada 30 segundos".
+
+**No celular, com internet**
+
+2. Preencha e envie 2 formulários declarando o primeiro município, com a localização ligada.
+3. Preencha e envie 1 formulário declarando o segundo município, sem sair do lugar.
+
+**No computador, sem recarregar a página**
+
+4. Em até 30 segundos, aparece "3 de 8 formulários da meta" (37,5%) e os dois municípios mudam de cor. Na tabela **Por município**: o primeiro com 2 de 5 (40%) e o segundo com 1 de 3 (33,3%).
+5. Toque no ponto do mapa: aparecem quem coletou, quando, o município e a situação. Em **Sinais de qualidade**, o formulário do passo 3 aparece como "Ponto fora do município informado", e no mapa ele tem o símbolo "!".
+6. Escolha o primeiro município no seletor **Município**: o painel mostra só os números dele.
+7. Em **Por pessoa da equipe**, confira a última sincronização e a coluna "Esperando envio no aparelho": "0 formulários", com a hora em que o aparelho informou. O aparelho informa esse número a cada sincronização; ele só passa de 0 quando algo fica para trás, por exemplo uma foto esperando o envio "só a pedido".
+
+**No celular, em modo avião**
+
+8. Preencha 1 formulário sem enviar. Desligue o modo avião só depois do passo 9.
+9. No computador, confira que o número de formulários recebidos não mudou. Ao religar a internet no celular, ele sobe para 4 em até 30 segundos.
+10. Entre na web com a conta de quem está no celular e abra o **Monitoramento**: aparece "Seu progresso", só com os próprios formulários.
+
+## Anotações da Parte 3
+
+| Computador e celular usados | Passos concluídos | Problemas observados |
+|---|---|---|
+| | / 10 | |

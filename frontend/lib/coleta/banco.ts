@@ -304,6 +304,20 @@ export async function contarPendentes(): Promise<number> {
   return f + r;
 }
 
+/** O que espera envio, por pesquisa: o aparelho informa à coordenação ao fim de cada sincronização (plano, seção 6.4). */
+export async function pendentesPorPesquisa(): Promise<{ pesquisa_id: string; formularios: number; relatorios: number }[]> {
+  const b = banco();
+  const [formularios, relatorios] = await Promise.all([
+    b.formularios.where("situacao").equals("pendente").toArray(),
+    b.relatorios.where("situacao").equals("pendente").toArray(),
+  ]);
+  const por = new Map<string, { pesquisa_id: string; formularios: number; relatorios: number }>();
+  const linha = (id: string) => por.get(id) ?? por.set(id, { pesquisa_id: id, formularios: 0, relatorios: 0 }).get(id)!;
+  for (const f of formularios) linha(f.pesquisa_id).formularios++;
+  for (const r of relatorios) linha(r.pesquisa_id).relatorios++;
+  return [...por.values()];
+}
+
 /** Bytes dos arquivos que ainda vão ao servidor com os itens que esperam envio. Funciona com o aplicativo bloqueado. */
 export async function bytesAEnviar(): Promise<number> {
   const b = banco();

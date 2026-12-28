@@ -1,4 +1,4 @@
-# Segurança — registro das Fases 0 a 3
+# Segurança — registro das Fases 0 a 4
 
 Complementa a seção 8.1 do plano. Atualizar a cada fase.
 
@@ -56,6 +56,17 @@ Limite conhecido: a sessão fica no armazenamento do navegador, legível por um 
 | Cópia de segurança cifrada com a chave pública da pesquisa (RSA-OAEP-SHA-256 e AES-256-GCM); o cabeçalho às claras não tem dados pessoais e é autenticado; cópia adulterada ou de outra pesquisa é recusada | `frontend/lib/coleta/copia.ts`, `backend/app/dominio/copia.py` |
 | A equipe de campo vê e retifica na web só os próprios envios | `backend/app/api/envios.py` |
 
+### Acrescentados na Fase 4 (ADR 0009)
+
+| Controle | Onde |
+|---|---|
+| Monitoramento só para membros da pesquisa; a equipe de campo vê só o próprio progresso, com o filtro aplicado no servidor por um único objeto (`Recorte`) que toda consulta recebe, e testado | `backend/app/monitoramento.py`, `backend/app/api/monitoramento.py` |
+| Filtro por um município fora da pesquisa responde 404, sem revelar números de outra pesquisa | `backend/app/api/monitoramento.py` |
+| Pendências informadas pelo aparelho exigem sessão e aparelho habilitado; pesquisas de que a pessoa não é membro são ignoradas; números limitados (0 a 100 mil, até 200 pesquisas por pedido) no servidor e no banco | `backend/app/api/coleta.py`, `supabase/migrations/20261229090000_fase4_monitoramento.sql` |
+| Nova tabela `dispositivo_pendencia` fechada aos papéis públicos, com RLS ligado | mesma migração |
+| Nomes de pessoas e municípios no mapa, nos balões e nas dicas montados com `textContent`, nunca como HTML | `frontend/components/web/monitoramento/Mapa.tsx`, `Evolucao.tsx` |
+| O mapa de fundo é pedido pelo navegador ao OpenStreetMap só com a origem do site como `Referer` (`strict-origin-when-cross-origin`), como pede a política da OSMF; os testes automatizados não baixam imagens | `frontend/next.config.ts`, `frontend/tests/e2e/monitoramento.spec.ts` |
+
 ## Pendências que dependem do coordenador
 
 1. ~~Desligar o cadastro público no projeto remoto~~ — feito pelo coordenador em 27/12/2026.
@@ -67,10 +78,13 @@ Limite conhecido: a sessão fica no armazenamento do navegador, legível por um 
 |---|---|---|---|
 | CVE-2026-137940 | Pillow 13.0.0 (dependência indireta do Matplotlib) | Sem versão corrigida publicada em 27/12/2026 | Afeta `ImageMath` (divisão e módulo) com imagens TIFF não confiáveis. A plataforma não usa `ImageMath` nem abre TIFF de terceiros. Revisar a cada fase e remover a exceção quando houver correção. |
 
+Fora da exceção: em 28/12/2026, `npm audit` com as dependências de desenvolvimento acusa um ReDoS moderado no `semver` 7.0.0 a 7.8.5 (GHSA-rfgr-cjwv-66j6), usado pelo `@serwist/turbopack` só durante o build, ainda sem correção. Ele não chega à produção, e a CI, que audita só as dependências de produção a partir do nível alto, não o acusa. Revisar na Fase 5.
+
 ## Limites conhecidos (por desenho)
 
 - A prova da Fase 0 (`/coleta/teste`) não cifra os seus dados de teste. O aplicativo de coleta (`/coleta`) cifra tudo desde a Fase 3 (D22, ADR 0008).
 - Um PIN de 6 números tem 1 milhão de combinações: quem copiar o banco do aparelho pode testá-las fora dele. As iterações encarecem cada tentativa, mas não impedem o ataque. A biometria com PRF não tem esse limite; onde ela não existe, o PIN protege contra o uso casual, não contra a perícia do aparelho.
 - Sem rede, a revogação de um aparelho não o alcança; vale no contato seguinte.
 - A limpeza dos dados do navegador pelo próprio usuário apaga o que ainda não foi enviado. Mitigação: aviso sem internet (D21) e cópia de segurança cifrada com a chave pública da pesquisa (D20), ambos implantados.
+- O servidor de imagens do OpenStreetMap recebe o endereço IP de quem abre o mapa e as áreas vistas (não os pontos nem os números da pesquisa). Para retirar até isso, basta trocar o fornecedor de imagens (ADR 0009).
 - As rotas `/api/v1/diagnostico/*` são públicas na Fase 0 e não expõem dados. Serão restritas ou removidas na Fase 1.

@@ -3,11 +3,12 @@
 import hashlib
 import hmac
 import secrets
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import Field, StringConstraints
+from pydantic import AwareDatetime, Field, StringConstraints
 from sqlalchemy import Connection
 
 from app import armazenamento
@@ -227,12 +228,25 @@ def pacote(usuario: Usuario, aparelho: Aparelho, banco: Banco) -> dict:
 class Lote(Entrada):
     envios: list[Envio] = Field(default_factory=list, max_length=50)
     relatorios: list[Relatorio] = Field(default_factory=list, max_length=20)
+    # Hora do aparelho no envio: o servidor guarda a diferença para sinalizar relógios errados (plano, seção 6.4).
+    relogio: AwareDatetime | None = None
+
+
+DESVIO_MAXIMO_GUARDADO_S = 10 * 365 * 86_400
+
+
+def desvio_do_relogio(relogio: datetime | None) -> int | None:
+    """Segundos entre a hora do servidor e a do aparelho (positivo: aparelho atrasado)."""
+    if relogio is None:
+        return None
+    desvio = round((datetime.now(UTC) - relogio).total_seconds())
+    return max(-DESVIO_MAXIMO_GUARDADO_S, min(DESVIO_MAXIMO_GUARDADO_S, desvio))
 
 
 @router.post("/coleta/sincronizar")
 def sincronizar(lote: Lote, usuario: Usuario, aparelho: Aparelho, banco: Banco) -> dict:
     """Idempotente: o mesmo lote enviado de novo (por queda de conexão, por exemplo) não duplica nada."""
-    ctx = Contexto(banco, usuario)
+    ctx = Contexto(banco, usuario, desvio_relogio_s=desvio_do_relogio(lote.relogio))
     envios = [receber_envio(ctx, e, usuario["id"], aparelho["id"], "sincronizacao") for e in lote.envios]
     relatorios = [receber_relatorio(ctx, r, usuario["id"], aparelho["id"]) for r in lote.relatorios]
     executar(banco, "update dispositivo set ultima_sincronizacao = now() where id = :id", id=aparelho["id"])
@@ -240,6 +254,44 @@ def sincronizar(lote: Lote, usuario: Usuario, aparelho: Aparelho, banco: Banco) 
     if aceitos:
         auditar(banco, usuario["id"], "sincronizar", "dispositivo", aparelho["id"], envios_aceitos=aceitos)
     return {"envios": envios, "relatorios": relatorios}
+
+
+class Pendencia(Entrada):
+    pesquisa_id: UUID
+    formularios: int = Field(ge=0, le=100_000)
+    relatorios: int = Field(ge=0, le=100_000)
+
+
+class Pendencias(Entrada):
+    pesquisas: list[Pendencia] = Field(max_length=200)
+
+
+@router.post("/coleta/aparelho/pendencias")
+def informar_pendencias(dados: Pendencias, usuario: Usuario, aparelho: Aparelho, banco: Banco) -> dict:
+    """O aparelho diz o que ainda guarda sem envio, por pesquisa; o painel da coordenação mostra (seção 6.4).
+
+    A lista substitui a anterior: pesquisa que não vem nela fica sem pendências neste aparelho.
+    """
+    minhas = {
+        str(x["pesquisa_id"])
+        for x in linhas(banco, "select pesquisa_id from pesquisa_membro where usuario_id = :u", u=usuario["id"])
+    }
+    executar(banco, "delete from dispositivo_pendencia where dispositivo_id = :d", d=aparelho["id"])
+    for p in dados.pesquisas:
+        if str(p.pesquisa_id) in minhas:
+            executar(
+                banco,
+                "insert into dispositivo_pendencia (dispositivo_id, pesquisa_id, formularios, relatorios)"
+                " values (:d, :p, :f, :r) on conflict (dispositivo_id, pesquisa_id)"
+                " do update set formularios = excluded.formularios, relatorios = excluded.relatorios,"
+                " informado_em = now()",
+                d=aparelho["id"],
+                p=p.pesquisa_id,
+                f=p.formularios,
+                r=p.relatorios,
+            )
+    executar(banco, "update dispositivo set ultimo_contato = now() where id = :id", id=aparelho["id"])
+    return {"ok": True}
 
 
 def _midia_do_coletor(banco: Connection, midia_id: UUID, usuario: dict) -> dict:

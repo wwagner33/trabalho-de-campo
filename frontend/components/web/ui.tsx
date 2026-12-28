@@ -109,6 +109,18 @@ export function Cartao({ titulo, acao, children }: { titulo?: string; acao?: Rea
   );
 }
 
+/**
+ * Área que rola para os lados em telas estreitas (tabelas largas no celular). Focável e com nome, para que quem usa
+ * o teclado também consiga rolar (WCAG 2.2, critério 2.1.1).
+ */
+export function Rolagem({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  return (
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={rotulo}>
+      {children}
+    </div>
+  );
+}
+
 export function Erro({ children }: { children: React.ReactNode }) {
   return children ? (
     <p role="alert" className="rounded-lg border-2 border-terra-600 bg-white p-3 font-semibold text-terra-600">

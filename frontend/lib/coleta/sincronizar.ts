@@ -27,6 +27,7 @@ import {
   type MidiaLocal,
   type Pacote,
   type PacoteLocal,
+  pendentesPorPesquisa,
 } from "./banco";
 import { emFila } from "./fila";
 import { AparelhoDesligado, apiColeta, enviarAoStorage, type Aparelho } from "./rede";
@@ -226,6 +227,8 @@ async function enviarRemessa(
       envios: [],
       relatorios: [],
       [remessa.campo]: lote.map((item) => item.corpo),
+      // A hora do aparelho: o servidor sinaliza relógios errados no monitoramento.
+      relogio: new Date().toISOString(),
     });
     for (const r of resposta[remessa.campo]) {
       const item = lote.find((x) => x.id === r.id);
@@ -281,6 +284,10 @@ async function executar(arquivos: boolean, aoAvancar: (texto: string) => void): 
         if (!espera.faltam.size) await espera.remessa.aceito(k, espera.item, espera.faltam);
       }
     }
+    // O que ficou no aparelho, para o painel da coordenação. Uma falha aqui não desfaz o envio.
+    await apiColeta(a, "/coleta/aparelho/pendencias", "POST", { pesquisas: await pendentesPorPesquisa() }).catch((e) => {
+      if (e instanceof AparelhoDesligado) throw e;
+    });
     await gravarConfig("ultima_sincronizacao", Date.now());
     return resultado;
   } catch (e) {

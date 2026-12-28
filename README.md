@@ -2,7 +2,7 @@
 
 Plataforma de coleta, monitoramento e análise básica de dados de pesquisas de campo, com coleta em celular ou tablet **inclusive sem internet**. Protótipo do **Projeto Cientista Chefe Terra** (IDACE · UFC · FUNCAP), voltado ao Ceará e seus 184 municípios.
 
-> **Situação: Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>; Fases 1 (acesso e gestão), 2 (construtor de formulários) e 3 (coleta sem internet e sincronização) concluídas no ambiente local, a publicar.** Use apenas dados fictícios. O plano completo está em [`docs/plano-desenvolvimento.md`](docs/plano-desenvolvimento.md); relatórios: [`Fase 0`](docs/fase-0.md), [`Fase 1`](docs/fase-1.md), [`Fase 2`](docs/fase-2.md) e [`Fase 3`](docs/fase-3.md).
+> **Situação: Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>; Fases 1 (acesso e gestão), 2 (construtor de formulários), 3 (coleta sem internet e sincronização) e 4 (monitoramento) concluídas no ambiente local, a publicar.** Use apenas dados fictícios. O plano completo está em [`docs/plano-desenvolvimento.md`](docs/plano-desenvolvimento.md); relatórios: [`Fase 0`](docs/fase-0.md), [`Fase 1`](docs/fase-1.md), [`Fase 2`](docs/fase-2.md), [`Fase 3`](docs/fase-3.md) e [`Fase 4`](docs/fase-4.md).
 
 ## Como está organizado
 
@@ -26,7 +26,7 @@ make banco      # Supabase local (Docker), .env.local e os 184 municípios
 make api        # terminal 1: FastAPI em http://127.0.0.1:8000
 make web        # terminal 2: Next.js em http://localhost:3000 (encaminha /api ao FastAPI)
 make testar     # lint, tipos e testes unitários
-make e2e        # testes de ponta a ponta (celular Android emulado, inclusive sem internet, e a web)
+make e2e        # testes de ponta a ponta (celular Android emulado, inclusive sem internet, a web e o monitoramento)
 ```
 
 Alternativa que reproduz a Vercel (dois serviços no mesmo endereço): `npx vercel dev --local`.

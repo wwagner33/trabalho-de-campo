@@ -266,7 +266,10 @@ export default function PaginaPesquisa() {
             {p.papel === "campo" ? " de você." : "."} A equipe coleta pelo aplicativo, no endereço /coleta.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <Link href={`/pesquisas/${id}/envios`} className={ESTILO_BOTAO.primario}>
+            <Link href={`/pesquisas/${id}/monitoramento`} className={ESTILO_BOTAO.primario}>
+              Monitoramento
+            </Link>
+            <Link href={`/pesquisas/${id}/envios`} className={ESTILO_BOTAO.secundario}>
               Formulários recebidos
             </Link>
             <Link href={`/pesquisas/${id}/relatorios-campo`} className={ESTILO_BOTAO.secundario}>

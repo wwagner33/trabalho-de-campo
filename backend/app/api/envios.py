@@ -17,6 +17,7 @@ from app.coleta import FUSO, Contexto, Envio, Relatorio, Revisao, hoje, receber_
 from app.config import obter
 from app.dominio import cifra, copia, permissoes
 from app.dominio.formulario import perguntas
+from app.monitoramento import COLUNAS_DOS_SINAIS, SINAIS
 from app.sessao import Usuario
 
 router = APIRouter(tags=["envios"])
@@ -32,10 +33,10 @@ def listar_envios(pesquisa_id: UUID, usuario: Usuario, banco: Banco) -> dict:
     p = exigir(banco, usuario, pesquisa_id, "ver_envios")
     envios = linhas(
         banco,
-        """
+        f"""
         select s.id, s.finalizada_em, s.recebida_em, s.revisao_atual, s.origem, s.localidade,
                s.municipio_codigo, mu.nome as municipio, s.municipio_detectado, md.nome as municipio_detectado_nome,
-               s.ponto is null as sem_localizacao, s.coletor_id, u.nome as coletor,
+               {COLUNAS_DOS_SINAIS}, s.coletor_id, u.nome as coletor,
                (select count(*) from midia m where m.submissao_id = s.id) as midias,
                (select count(*) from midia m where m.submissao_id = s.id and m.confirmada_em is not null)
                  as midias_recebidas
@@ -46,11 +47,15 @@ def listar_envios(pesquisa_id: UUID, usuario: Usuario, banco: Banco) -> dict:
         where s.pesquisa_id = :p and (:todos or s.coletor_id = :u)
         order by s.finalizada_em desc
         limit 5000
-        """,
+        """,  # noqa: S608 — só trechos fixos
         p=pesquisa_id,
         todos=_todos(p),
         u=usuario["id"],
     )
+    # Os mesmos sinais de qualidade do monitoramento (app/monitoramento.py); "retificado" já aparece na situação.
+    for e in envios:
+        e["sinais"] = {s.chave: e.pop(s.chave) for s in SINAIS if s.chave != "retificado"}
+        e.pop("retificado")
     return {"pesquisa": {"id": p["id"], "nome": p["nome"], "papel": p["papel"]}, "envios": envios}
 
 
