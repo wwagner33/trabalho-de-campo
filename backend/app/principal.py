@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app import VERSAO, estado
-from app.api import admin, contas, diagnostico, formularios, pesquisas, saude
+from app.api import admin, coleta, contas, diagnostico, envios, formularios, pesquisas, saude
 
 MAX_CORPO = 2 * 1024 * 1024  # o maior formulário possível cabe com folga
 
@@ -44,6 +44,6 @@ def criar_app() -> FastAPI:
 
     app.include_router(saude.router, prefix="/api/v1")
     app.include_router(diagnostico.router, prefix="/api/v1/diagnostico")
-    for modulo in (contas, admin, pesquisas, formularios):
+    for modulo in (contas, admin, pesquisas, formularios, coleta, envios):
         app.include_router(modulo.router, prefix="/api/v1")
     return app

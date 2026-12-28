@@ -2,13 +2,13 @@
 
 Plataforma de coleta, monitoramento e análise básica de dados de pesquisas de campo, com coleta em celular ou tablet **inclusive sem internet**. Protótipo do **Projeto Cientista Chefe Terra** (IDACE · UFC · FUNCAP), voltado ao Ceará e seus 184 municípios.
 
-> **Situação: Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>; Fases 1 (acesso e gestão) e 2 (construtor de formulários) concluídas no ambiente local, a publicar.** Use apenas dados fictícios. O plano completo está em [`docs/plano-desenvolvimento.md`](docs/plano-desenvolvimento.md); relatórios: [`Fase 0`](docs/fase-0.md), [`Fase 1`](docs/fase-1.md) e [`Fase 2`](docs/fase-2.md).
+> **Situação: Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>; Fases 1 (acesso e gestão), 2 (construtor de formulários) e 3 (coleta sem internet e sincronização) concluídas no ambiente local, a publicar.** Use apenas dados fictícios. O plano completo está em [`docs/plano-desenvolvimento.md`](docs/plano-desenvolvimento.md); relatórios: [`Fase 0`](docs/fase-0.md), [`Fase 1`](docs/fase-1.md), [`Fase 2`](docs/fase-2.md) e [`Fase 3`](docs/fase-3.md).
 
 ## Como está organizado
 
 | Pasta | Conteúdo |
 |---|---|
-| `frontend/` | Interface em Next.js. A rota `/coleta` é o aplicativo de coleta, instalável e capaz de funcionar sem internet (PWA). |
+| `frontend/` | Interface em Next.js. A rota `/coleta` é o aplicativo de coleta, instalável e capaz de funcionar sem internet (PWA), com os dados cifrados no aparelho; `/coleta/teste` guarda a prova da Fase 0. |
 | `backend/` | Serviço em Python (FastAPI): regras, sincronização, análise e exportação. Rotas sob `/api/v1`. |
 | `compartilhado/` | Regras e casos de teste comuns ao TypeScript e ao Python: condições, validação do formulário e limites. |
 | `supabase/` | Configuração do Supabase local e migrações do banco (SQL versionado). |
@@ -26,7 +26,7 @@ make banco      # Supabase local (Docker), .env.local e os 184 municípios
 make api        # terminal 1: FastAPI em http://127.0.0.1:8000
 make web        # terminal 2: Next.js em http://localhost:3000 (encaminha /api ao FastAPI)
 make testar     # lint, tipos e testes unitários
-make e2e        # testes de ponta a ponta (celular Android emulado, inclusive sem internet)
+make e2e        # testes de ponta a ponta (celular Android emulado, inclusive sem internet, e a web)
 ```
 
 Alternativa que reproduz a Vercel (dois serviços no mesmo endereço): `npx vercel dev --local`.

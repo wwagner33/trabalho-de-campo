@@ -7,9 +7,9 @@ import { CamposPesquisa } from "@/components/web/CamposPesquisa";
 import { Equipe } from "@/components/web/Equipe";
 import { EscolherLocalidades } from "@/components/web/Localidades";
 import { MapaCeara } from "@/components/web/MapaCeara";
-import { Botao, Cartao, ESTILO_BOTAO, Erro, Selo, useAcao, useDados } from "@/components/web/ui";
+import { Botao, Campo, Cartao, ESTILO_BOTAO, Erro, Selo, Sucesso, useAcao, useDados } from "@/components/web/ui";
 import { api } from "@/lib/api";
-import { dataBr, metaValida, type Dados, type Meta, type Pesquisa, type Situacao } from "@/lib/pesquisas";
+import { dataBr, metaValida, type Ajustes, type Dados, type Meta, type Pesquisa, type Situacao } from "@/lib/pesquisas";
 
 const PROXIMA: Partial<Record<Situacao, { situacao: Situacao; botao: string; pergunta: string }>> = {
   rascunho: { situacao: "em_coleta", botao: "Iniciar coleta", pergunta: "Iniciar a coleta desta pesquisa?" },
@@ -67,6 +67,53 @@ function EditarMetas({ pesquisa, aoFechar }: { pesquisa: Pesquisa; aoFechar: () 
         </Botao>
       </div>
     </div>
+  );
+}
+
+const CAMPOS_AJUSTES: [keyof Ajustes, string, string, number, number][] = [
+  ["limite_pendentes", "Formulários guardados no aparelho, no máximo", "Com esse número esperando envio, o aplicativo pede para enviar antes de começar outro.", 1, 1000],
+  ["lembrete_copia_formularios", "Lembrar a cópia de segurança a cada (formulários)", "Formulários não enviados que ainda não estão em nenhuma cópia.", 1, 1000],
+  ["lembrete_copia_horas", "Ou a cada (horas)", "Tempo desde o formulário mais antigo fora da cópia.", 1, 720],
+  ["cota_video_mb", "Cota de vídeos da pesquisa (MB)", "Soma de todos os vídeos recebidos. Zero recusa vídeos.", 0, 1000],
+];
+
+function AjustesDaColeta({ pesquisa, aoSalvar }: { pesquisa: Pesquisa; aoSalvar: () => void }) {
+  const [ajustes, setAjustes] = useState<Ajustes>(pesquisa.ajustes);
+  const [salvo, setSalvo] = useState(false);
+  const { ocupado, erro, executar } = useAcao();
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setSalvo(false);
+        if (await executar(() => api(`/pesquisas/${pesquisa.id}/ajustes`, "PUT", ajustes))) {
+          setSalvo(true);
+          aoSalvar();
+        }
+      }}
+    >
+      <Erro>{erro}</Erro>
+      {salvo && <Sucesso>Ajustes salvos. Os aparelhos recebem na próxima conexão.</Sucesso>}
+      <div className="grid gap-4 md:grid-cols-2">
+        {CAMPOS_AJUSTES.map(([chave, rotulo, ajuda, min, max]) => (
+          <Campo
+            key={chave}
+            rotulo={rotulo}
+            ajuda={ajuda}
+            type="number"
+            min={min}
+            max={max}
+            required
+            value={Number.isNaN(ajustes[chave]) ? "" : ajustes[chave]}
+            onChange={(e) => setAjustes({ ...ajustes, [chave]: e.target.valueAsNumber })}
+          />
+        ))}
+      </div>
+      <Botao type="submit" disabled={ocupado}>
+        Salvar ajustes
+      </Botao>
+    </form>
   );
 }
 
@@ -211,6 +258,32 @@ export default function PaginaPesquisa() {
           {p.papel === "campo" ? "Ver formulário" : p.formulario.tem_rascunho ? "Abrir formulário" : "Montar formulário"}
         </Link>
       </Cartao>
+
+      {p.situacao !== "rascunho" && (
+        <Cartao titulo="Coleta">
+          <p>
+            {p.envios === 1 ? "1 formulário recebido" : `${p.envios} formulários recebidos`}
+            {p.papel === "campo" ? " de você." : "."} A equipe coleta pelo aplicativo, no endereço /coleta.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href={`/pesquisas/${id}/envios`} className={ESTILO_BOTAO.primario}>
+              Formulários recebidos
+            </Link>
+            <Link href={`/pesquisas/${id}/relatorios-campo`} className={ESTILO_BOTAO.secundario}>
+              Relatórios de campo
+            </Link>
+            <Link href={`/pesquisas/${id}/copias`} className={ESTILO_BOTAO.secundario}>
+              Importar cópia de segurança
+            </Link>
+          </div>
+        </Cartao>
+      )}
+
+      {coordena && p.situacao !== "arquivada" && (
+        <Cartao titulo="Ajustes da coleta">
+          <AjustesDaColeta pesquisa={p} aoSalvar={recarregar} />
+        </Cartao>
+      )}
     </>
   );
 }

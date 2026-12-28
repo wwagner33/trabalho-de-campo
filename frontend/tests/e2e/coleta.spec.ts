@@ -7,7 +7,7 @@ const PNG_1X1 = Buffer.from(
 );
 
 async function abrirColetaComServiceWorker(page: Page) {
-  await page.goto("/coleta");
+  await page.goto("/coleta/teste");
   await expect(page.getByRole("heading", { name: "Teste do aparelho" })).toBeVisible();
   // Espera o service worker terminar de guardar os arquivos (instalação concluída e ativo).
   await page.evaluate(async () => {
@@ -34,7 +34,7 @@ async function fecharAviso(page: Page) {
 async function ficarSemInternet(context: BrowserContext, page: Page, { fechar = true } = {}) {
   await context.setOffline(true);
   await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
-  if (fechar && new URL(page.url()).pathname === "/coleta") await fecharAviso(page);
+  if (fechar && new URL(page.url()).pathname.startsWith("/coleta")) await fecharAviso(page);
 }
 
 async function recarregarSemInternet(page: Page) {
@@ -62,6 +62,19 @@ test("a coleta abre sem internet depois da primeira visita", async ({ page, cont
   await expect(page.getByText("○ Sem internet")).toBeVisible();
   await expect(cartao(page, "Abre sem internet")).toContainText("Concluído");
   await expect(cartao(page, "Abre sem internet")).toContainText("Aberto sem internet");
+});
+
+test("sem internet, o aplicativo de coleta leva à tela de teste antes de habilitar o aparelho", async ({ page, context }) => {
+  // O ícone instalado abre /coleta (o aplicativo da Fase 3); o reteste em modo avião precisa chegar ao teste por ali.
+  await abrirColetaComServiceWorker(page);
+  await page.goto("/coleta");
+  await expect(page.getByRole("heading", { name: "Crie um PIN de 6 números" })).toBeVisible();
+  await ficarSemInternet(context, page);
+  await recarregarSemInternet(page);
+  await page.getByRole("link", { name: "Teste do aparelho" }).click();
+  await fecharAviso(page);
+  await expect(page.getByRole("heading", { name: "Teste do aparelho" })).toBeVisible();
+  await expect(cartao(page, "Abre sem internet")).toContainText("Concluído");
 });
 
 test("o aviso de como não perder os dados aparece toda vez que fica sem internet", async ({ page, context }) => {
@@ -227,7 +240,7 @@ test("verifica o armazenamento e compartilha o resultado", async ({ page, contex
 });
 
 test("o tamanho da letra pode ser aumentado e é lembrado", async ({ page }) => {
-  await page.goto("/coleta");
+  await page.goto("/coleta/teste");
   await page.getByRole("button", { name: /aumentar letra/ }).first().click();
   await expect(page.locator("html")).toHaveAttribute("data-letra", "maior");
   await page.reload();

@@ -43,7 +43,7 @@ export function CampoNumero({
   );
 }
 
-function Enunciado({ p, numero, id }: { p: Pergunta; numero?: number; id: string }) {
+export function Enunciado({ p, numero, id }: { p: Pergunta; numero?: number; id: string }) {
   return (
     <>
       <span id={id} className="rotulo block text-lg font-bold">
@@ -61,18 +61,21 @@ function Enunciado({ p, numero, id }: { p: Pergunta; numero?: number; id: string
   );
 }
 
-function Resposta({
+/** Campo de resposta de uma pergunta. As mídias só são registradas no aplicativo de coleta, que passa o próprio campo. */
+export function Resposta({
   p,
   valor,
   aoMudar,
   rotulo,
   descricao,
+  midia,
 }: {
   p: Pergunta;
   valor: unknown;
   aoMudar: (v: unknown) => void;
   rotulo: string;
   descricao?: string;
+  midia?: React.ReactNode;
 }) {
   const nome = useId();
   const marcado = "h-6 w-6 shrink-0 accent-terra-600";
@@ -169,6 +172,7 @@ function Resposta({
     case "imagem":
     case "audio":
     case "video":
+      if (midia) return midia;
       return (
         <p className="mt-2 rounded-lg border-2 border-dashed border-borda bg-creme p-3">
           No aplicativo de coleta, aqui se registra {MIDIA[p.tipo]}.

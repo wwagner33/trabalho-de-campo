@@ -91,12 +91,16 @@ export function Escolha<T extends string>({
   );
 }
 
+/** Bloco com título; o título dá nome à seção, que os leitores de tela anunciam como região. */
 export function Cartao({ titulo, acao, children }: { titulo?: string; acao?: React.ReactNode; children: React.ReactNode }) {
+  const id = useId();
   return (
-    <section className="rounded-cartao bg-white p-4 shadow-sm sm:p-5">
+    <section className="rounded-cartao bg-white p-4 shadow-sm sm:p-5" aria-labelledby={titulo ? id : undefined}>
       {titulo && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold">{titulo}</h2>
+          <h2 id={id} className="text-lg font-bold">
+            {titulo}
+          </h2>
           {acao}
         </div>
       )}

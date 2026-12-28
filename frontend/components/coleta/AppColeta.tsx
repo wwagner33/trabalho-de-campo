@@ -466,7 +466,7 @@ export default function AppColeta() {
           usar no campo.
         </p>
 
-        <AvisoSemInternet online={online} />
+        <AvisoSemInternet online={online} teste />
 
         {aviso && (
           <p role="status" className="rounded-cartao bg-verde/15 p-3 font-bold text-verde-texto">

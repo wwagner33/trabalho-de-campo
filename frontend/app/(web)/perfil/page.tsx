@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Aparelhos } from "@/components/web/Aparelhos";
 import { useEu } from "@/components/web/Moldura";
 import { Botao, Campo, Cartao, Erro, Sucesso, useAcao } from "@/components/web/ui";
 import { api, contas, ErroApi } from "@/lib/api";
@@ -171,6 +172,10 @@ export default function MeuPerfil() {
       </Cartao>
       <Cartao titulo="Código de segurança na entrada">
         <SegundoFator />
+      </Cartao>
+      <Cartao titulo="Meus aparelhos de coleta">
+        <p className="mb-3">Perdeu um celular? Desligue-o aqui: ele deixa de enviar e, se você pedir, apaga os dados guardados nele.</p>
+        <Aparelhos rota="/coleta/dispositivos" />
       </Cartao>
     </>
   );

@@ -1,3 +1,4 @@
+import copy
 import os
 import secrets
 from collections.abc import Iterator
@@ -39,11 +40,20 @@ class Pessoa:
     def __init__(self, http: TestClient, usuario_id: str, email: str):
         self.http, self.id, self.email = http, usuario_id, email
         self.token = entrar(email)
+        self.cabecalhos: dict[str, str] = {}
 
     def chamar(self, metodo: str, rota: str, corpo: dict | None = None):
         return self.http.request(
-            metodo, f"/api/v1{rota}", json=corpo, headers={"Authorization": f"Bearer {self.token}"}
+            metodo, f"/api/v1{rota}", json=corpo, headers={"Authorization": f"Bearer {self.token}"} | self.cabecalhos
         )
+
+    def com_aparelho(self, nome: str = "Celular de teste") -> "Pessoa":
+        """Cópia desta pessoa (mesma sessão) com um aparelho habilitado, como o aplicativo de coleta."""
+        d = self.ok("POST", "/coleta/dispositivos", {"nome": nome, "plataforma": "android"})
+        outra = copy.copy(self)
+        outra.cabecalhos = {"X-Aparelho": f"{d['id']}.{d['segredo']}"}
+        outra.aparelho = d
+        return outra
 
     def ok(self, metodo: str, rota: str, corpo: dict | None = None):
         r = self.chamar(metodo, rota, corpo)

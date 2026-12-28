@@ -186,6 +186,16 @@ NA_PESQUISA = {
         {"coordenador", "pesquisador", "campo"},
     ),
     "exportar rascunho": ("GET", "/formulario/exportar?formato=md", None, {"coordenador", "pesquisador"}),
+    # Fase 3. A equipe de campo vê só os próprios envios e relatórios (test_coleta.py).
+    "ver envios": ("GET", "/envios", None, {"coordenador", "pesquisador", "campo"}),
+    "ver relatórios de campo": ("GET", "/relatorios-campo", None, {"coordenador", "pesquisador", "campo"}),
+    "enviar cópia": ("POST", "/copias", None, {"coordenador", "pesquisador", "campo"}),
+    "ajustar coleta": (
+        "PUT",
+        "/ajustes",
+        {"limite_pendentes": 50, "lembrete_copia_formularios": 10, "lembrete_copia_horas": 12, "cota_video_mb": 100},
+        {"coordenador"},
+    ),
 }
 # O que precisa existir antes da ação (feito pela coordenação).
 PREPARO = {
@@ -268,13 +278,21 @@ def test_administracao_so_para_administradores(papeis, cliente, metodo, rota, co
 def test_toda_rota_tem_dono(cliente):
     """Nenhuma rota nova fica aberta por esquecimento: sem token, só estas respondem."""
     abertas = {"/saude", "/diagnostico/partida", "/diagnostico/bibliotecas", "/configuracao-publica"}
-    abertas |= {"/acesso/consultar", "/acesso/definir-senha"}
+    abertas |= {"/acesso/consultar", "/acesso/definir-senha", "/coleta/aparelho/situacao"}
     for rota, metodos in cliente.get("/api/v1/openapi.json").json()["paths"].items():
         curta = rota.removeprefix("/api/v1")
         if curta in abertas:
             continue
         for metodo in metodos:
-            for nome in ("pesquisa_id", "membro_id", "usuario_id"):
+            for nome in (
+                "pesquisa_id",
+                "membro_id",
+                "usuario_id",
+                "dispositivo_id",
+                "midia_id",
+                "submissao_id",
+                "copia_id",
+            ):
                 rota = rota.replace(f"{{{nome}}}", str(uuid4()))
             for nome in ("solicitacao_id", "numero"):
                 rota = rota.replace(f"{{{nome}}}", "1")

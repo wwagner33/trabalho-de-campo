@@ -6,7 +6,7 @@ Leia este arquivo antes de qualquer tarefa. Ele resume o estado do projeto em 27
 
 - Plataforma de coleta (inclusive sem internet), monitoramento e análise básica de pesquisas de campo no Ceará (184 municípios). Protótipo do **Projeto Cientista Chefe Terra** (IDACE · UFC · FUNCAP).
 - Coordenador: Prof. Me. Wellington Wagner Ferreira Sarmento (administrador inicial: wwagner@virtual.ufc.br).
-- **Fonte da verdade:** `docs/plano-desenvolvimento.md` (versão 0.4). Decisões numeradas D1 a D32 (seção 2.2; D27 a D32 ainda a confirmar) e registros de decisão em `docs/adr/` (0001 a 0007).
+- **Fonte da verdade:** `docs/plano-desenvolvimento.md` (versão 0.4). Decisões numeradas D1 a D42 (seção 2.2; D27 a D32 e D34 a D42 ainda a confirmar) e registros de decisão em `docs/adr/` (0001 a 0008).
 - Repositório: `wwagner33/trabalho-de-campo` (público; licença GPL-3.0-or-later; transferência para `Projeto-Cientista-Chefe-Terra` ao final).
 - Publicação: <https://trabalho-de-campo-ten.vercel.app> (Vercel, região `gru1`, interface e API no mesmo endereço via `vercel.json`).
 - Banco: Supabase, projeto `trabalho-de-campo` (ref `uisxztcwbokclcptagiu`, `sa-east-1`, Postgres 17, PostGIS). RLS ligado e papéis `anon`/`authenticated` sem privilégios. A chave secreta já está na Vercel como `SUPABASE_SECRET_KEY`.
@@ -17,17 +17,20 @@ Leia este arquivo antes de qualquer tarefa. Ele resume o estado do projeto em 27
 - `backend/`: FastAPI 0.169 em Python 3.12, rotas sob `/api/v1`. PDF com fpdf2 (fonte Montserrat em `backend/app/recursos/`).
 - `compartilhado/`: regras e casos JSON comuns ao TypeScript (`frontend/lib/formulario/`) e ao Python (`backend/app/dominio/`). Mudou uma regra de condição ou de validação? Mude as duas implementações e os casos.
 - `make instalar`, `make api`, `make web`, `make testar`, `make e2e` (ver `README.md`). Banco local: Supabase local com Docker (`supabase start`), migrações em `supabase/migrations/`.
-- Antes de cada envio ao GitHub: lint, tipos, testes unitários (192), testes da API com o Supabase local (481), testes de ponta a ponta (15 da coleta e 11 da gestão) e Ruff. O build usado nos testes de ponta a ponta precisa de `API_LOCAL_URL=http://127.0.0.1:8000` (o desvio de `/api` é fixado no build; `make construir` já faz isso). A CI (`.github/workflows/ci.yml`) repete tudo em três trabalhos.
+- Antes de cada envio ao GitHub: lint, tipos, testes unitários (283), testes da API com o Supabase local, com Storage (601), testes de ponta a ponta (16 da prova da Fase 0, 10 do aplicativo de coleta e 11 da gestão) e Ruff (dentro de `backend/`, onde está a configuração). O build usado nos testes de ponta a ponta precisa de `API_LOCAL_URL=http://127.0.0.1:8000` (o desvio de `/api` é fixado no build; `make construir` já faz isso). A CI (`.github/workflows/ci.yml`) repete tudo em três trabalhos.
 - Nos testes da API, use o cliente da fixture `http` (ou `cliente`), nunca um `TestClient(app)` avulso: no Windows, um laço novo por pedido trava de vez em quando (ver `docs/fase-2.md`, defeitos).
 - Nos testes de ponta a ponta, o aviso "Você está sem internet" aparece toda vez que o app abre ou fica sem internet: use os auxiliares `ficarSemInternet`, `recarregarSemInternet` e `fecharAviso`.
+- Projetos do Playwright: `celular-android` (prova da Fase 0, em `/coleta/teste`), `coleta-campo` (aplicativo de coleta, em série, com `tests/e2e/coleta_teste.py` preparando dados fictícios no banco local) e `computador` (gestão).
+- No aplicativo de coleta, toda gravação de formulário passa pela fila serial (`frontend/lib/coleta/fila.ts`): o IndexedDB encerra a transação enquanto espera pela cifra. Para trocar de tela, use `ir`/`voltar` do contexto, que preservam o estado do roteador do Next.js no histórico (sem ele, voltar recarrega a página e o aplicativo reabre bloqueado).
 
 ## Estado atual
 
 - **Fase 0 publicada** (provas de conceito da coleta sem internet, logotipo, aviso sem internet). Último commit relevante: `f866f7a`.
-- **Primeiro teste em Android 10** (27/12/2026): 4 de 8 itens. Corrigidos: PIN gravado só ao fim da etapa da digital, botão do cartão 6 fora da vista, nome do ícone ("Coleta Terra"). Falta refazer em modo avião os itens 2, 4, 5 e 6. Roteiro: `docs/testes/dispositivos.md`; relatório: `docs/fase-0.md`.
+- **Primeiro teste em Android 10** (27/12/2026): 4 de 8 itens. Corrigidos: PIN gravado só ao fim da etapa da digital, botão do cartão 6 fora da vista, nome do ícone ("Coleta Terra"). Falta refazer em modo avião os itens 2, 4, 5 e 6. Roteiro: `docs/testes/dispositivos.md` (parte 1: Fase 0; parte 2: Fase 3); relatório: `docs/fase-0.md`.
 - **Fase 1 concluída no ambiente local** (ramo `fase-1-gestao`), ainda não publicada: passos em `docs/fase-1.md`, seção "Para publicar".
-- **Fase 2 concluída no ambiente local** (ramo `fase-2-construtor`, criado a partir do da Fase 1), ainda não publicada: `docs/fase-2.md`. As Fases 1 e 2 serão publicadas juntas.
-- Em 27/12/2026 o coordenador pediu para executar as fases seguintes em sequência, com commit e envio ao GitHub ao fim de cada uma (um ramo `fase-N-...` por fase). Próxima: Fase 3 (coleta sem internet e sincronização).
+- **Fase 2 concluída no ambiente local** (ramo `fase-2-construtor`, criado a partir do da Fase 1), ainda não publicada: `docs/fase-2.md`.
+- **Fase 3 concluída no ambiente local** (ramo `fase-3-coleta`, criado a partir do da Fase 2), ainda não publicada: `docs/fase-3.md` e ADR 0008. As Fases 1, 2 e 3 serão publicadas juntas. `/coleta` é o aplicativo de coleta; a prova da Fase 0 está em `/coleta/teste`, com link na primeira tela. Decisões D34 a D42 a confirmar.
+- Em 27/12/2026 o coordenador pediu para executar as fases seguintes em sequência, com commit e envio ao GitHub ao fim de cada uma (um ramo `fase-N-...` por fase). Próxima: Fase 4 (monitoramento).
   - Municípios: contornos em `GET https://servicodados.ibge.gov.br/api/v4/malhas/estados/23?intrarregiao=municipio&qualidade=intermediaria&formato=application/vnd.geo+json`; nomes em `GET https://servicodados.ibge.gov.br/api/v1/localidades/estados/23/municipios`, unidos pelo código do IBGE.
   - Convites: por link de uso único até a escolha do serviço de e-mail (D14).
 
@@ -40,3 +43,4 @@ Leia este arquivo antes de qualquer tarefa. Ele resume o estado do projeto em 27
 5. Usar apenas dados fictícios até a Fase 6.
 6. Cada nova decisão vira uma linha D## no plano (seção 2.2) e, se for de arquitetura, um ADR. Relatórios de fase em `docs/fase-N.md`.
 7. Uma fase só começa depois de o coordenador validar a anterior; a Fase 1 pode avançar em paralelo ao reteste dos aparelhos, pois não depende dele.
+8. Usar padrões de projeto sempre que resolverem um problema concreto (fila serial, voo único, método-modelo, estratégia, repositório, fachada, observador etc.), citando-os no comentário do módulo ou no ADR (D33).

@@ -2,7 +2,9 @@
 // O PIN nunca é guardado: guarda-se apenas um resumo derivado por PBKDF2-SHA-256 com sal aleatório.
 // Observação: é uma trava de uso, não uma cifragem dos dados (ver plano, seção 6.3.6).
 
-export const ITERACOES_PADRAO = 210_000;
+// 600 mil iterações: recomendação da OWASP para PBKDF2-HMAC-SHA-256 (Password Storage Cheat Sheet, 27/12/2026).
+// O resumo guarda o próprio número de iterações; PINs criados com o valor antigo continuam válidos.
+export const ITERACOES_PADRAO = 600_000;
 export const TENTATIVAS_ANTES_DA_PAUSA = 5;
 export const PAUSA_MS = 30_000;
 

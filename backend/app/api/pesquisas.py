@@ -188,8 +188,23 @@ def ver(pesquisa_id: UUID, usuario: Usuario, banco: Banco) -> dict:
         """,
         p=pesquisa_id,
     )
+    ajustes = linha(
+        banco,
+        "select limite_pendentes, lembrete_copia_formularios, lembrete_copia_horas, cota_video_mb"
+        " from pesquisa where id = :p",
+        p=pesquisa_id,
+    )
+    envios = linha(
+        banco,
+        "select count(*) as total, count(*) filter (where coletor_id = :u) as meus"
+        " from submissao where pesquisa_id = :p",
+        p=pesquisa_id,
+        u=usuario["id"],
+    )
     editavel = pesquisa.pop("situacao_gravada") in ("rascunho", "em_coleta")
     return pesquisa | {
+        "ajustes": ajustes,
+        "envios": envios["total"] if permissoes.pode(pesquisa["papel"], "ver_todos_envios") else envios["meus"],
         "editavel": editavel and permissoes.pode(pesquisa["papel"], "editar"),
         "municipios": localidades,
         "meta_total": sum(m["meta"] for m in localidades),
@@ -230,6 +245,32 @@ def definir_municipios(pesquisa_id: UUID, dados: Localidades, usuario: Usuario, 
         metas={str(m.codigo): m.meta for m in dados.municipios},
     )
     return {"meta_total": total}
+
+
+class AjustesColeta(Entrada):
+    limite_pendentes: int = Field(ge=1, le=1000)
+    lembrete_copia_formularios: int = Field(ge=1, le=1000)
+    lembrete_copia_horas: int = Field(ge=1, le=720)
+    cota_video_mb: int = Field(ge=0, le=1000)
+
+
+@router.put("/pesquisas/{pesquisa_id}/ajustes")
+def ajustar_coleta(pesquisa_id: UUID, dados: AjustesColeta, usuario: Usuario, banco: Banco) -> dict:
+    """Limite de pendências no aparelho, lembrete da cópia de segurança e cota de vídeo (plano, seção 6.3)."""
+    pesquisa = exigir(banco, usuario, pesquisa_id, "ajustar_coleta", travar=True)
+    exigir_aberta(pesquisa)
+    executar(
+        banco,
+        "update pesquisa set limite_pendentes = :a, lembrete_copia_formularios = :b, lembrete_copia_horas = :c,"
+        " cota_video_mb = :d, atualizado_em = now() where id = :p",
+        a=dados.limite_pendentes,
+        b=dados.lembrete_copia_formularios,
+        c=dados.lembrete_copia_horas,
+        d=dados.cota_video_mb,
+        p=pesquisa_id,
+    )
+    auditar(banco, usuario["id"], "ajustar_coleta", "pesquisa", pesquisa_id, **dados.model_dump())
+    return dados.model_dump()
 
 
 class MudancaSituacao(Entrada):

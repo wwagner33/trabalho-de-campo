@@ -17,6 +17,14 @@ ACOES_NA_PESQUISA: dict[str, frozenset[str]] = {
     "ver_formulario": frozenset({COORDENADOR, PESQUISADOR, CAMPO}),
     "editar_formulario": frozenset({COORDENADOR, PESQUISADOR}),
     "publicar_formulario": frozenset({COORDENADOR}),
+    # Fase 3. A equipe de campo vê e retifica só os próprios envios (filtro nas consultas).
+    "coletar": frozenset({COORDENADOR, PESQUISADOR, CAMPO}),
+    "ver_envios": frozenset({COORDENADOR, PESQUISADOR, CAMPO}),
+    "ver_todos_envios": frozenset({COORDENADOR, PESQUISADOR}),
+    "ver_identificados": frozenset({COORDENADOR}),
+    "retificar_qualquer": frozenset({COORDENADOR}),
+    "importar_copia": frozenset({COORDENADOR, PESQUISADOR, CAMPO}),
+    "ajustar_coleta": frozenset({COORDENADOR}),
 }
 
 

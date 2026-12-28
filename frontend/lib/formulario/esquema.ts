@@ -378,34 +378,76 @@ export function dicionario(f: Formulario): LinhaDicionario[] {
 
 // ------------------------------------------------------------------------------------- conferência das respostas
 
-/** Mensagem de erro de uma resposta exibida, ou null. A versão do servidor chega na Fase 3. */
-export function conferirResposta(p: Pergunta, v: unknown): string | null {
-  if (!respondida(v)) return p.obrigatoria ? "Resposta obrigatória." : null;
-  if (p.tipo === "inteiro" || p.tipo === "decimal" || p.tipo === "escala") {
-    if (!ehNumero(v)) return "Digite um número.";
-    if (p.tipo !== "decimal" && !Number.isInteger(v)) return "Digite um número inteiro.";
-    if (p.min !== null && v < p.min) return `O menor valor aceito é ${p.min}.`;
-    if (p.max !== null && v > p.max) return `O maior valor aceito é ${p.max}.`;
-  }
-  if (TEXTO.has(p.tipo) && typeof v === "string") {
-    const n = Array.from(v).length;
-    if (p.min !== null && n < p.min) return `Escreva pelo menos ${p.min} caracteres.`;
-    if (p.max !== null && n > p.max) return `Escreva no máximo ${p.max} caracteres.`;
-    if (p.padrao && regexValida(p.padrao) && !new RegExp(`^(?:${p.padrao})$`, "u").test(v))
-      return "A resposta não está no formato pedido.";
-  }
-  if (p.tipo === "escolha_unica" && !p.opcoes.some((o) => o.valor === v)) return "Escolha uma das opções.";
-  if (p.tipo === "multipla_escolha" && !(Array.isArray(v) && v.every((x) => p.opcoes.some((o) => o.valor === x))))
-    return "Escolha entre as opções.";
-  return null;
+/** Teto de caracteres de uma resposta de texto, mesmo sem máximo na pergunta. */
+export const LIMITE_TEXTO = { texto_curto: 1000, texto_longo: 20000 } as const;
+const NOME_MIDIA = { imagem: "a foto", audio: "o áudio", video: "o vídeo" } as const;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const DESCONHECIDA = "Esta pergunta não existe nesta versão do formulário.";
+
+export function dataValida(v: unknown): boolean {
+  const m = typeof v === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null;
+  if (!m) return false;
+  const [ano, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (ano < 1 || mes < 1 || mes > 12 || dia < 1) return false;
+  const bissexto = (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
+  return dia <= [31, bissexto ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1];
 }
 
+/** Mensagem de erro de uma resposta exibida, ou null. Gêmea de backend/app/dominio/respostas.py. */
+export function conferirResposta(p: Pergunta, v: unknown): string | null {
+  if (!respondida(v)) return p.obrigatoria ? "Resposta obrigatória." : null;
+  switch (p.tipo) {
+    case "inteiro":
+    case "decimal":
+    case "escala": {
+      if (!ehNumero(v)) return "Digite um número.";
+      if (p.tipo !== "decimal" && !Number.isInteger(v)) return "Digite um número inteiro.";
+      const min = p.min ?? (p.tipo === "escala" ? 1 : null);
+      const max = p.max ?? (p.tipo === "escala" ? 5 : null);
+      if (min !== null && v < min) return `O menor valor aceito é ${formatarNumero(min)}.`;
+      if (max !== null && v > max) return `O maior valor aceito é ${formatarNumero(max)}.`;
+      return null;
+    }
+    case "texto_curto":
+    case "texto_longo": {
+      if (typeof v !== "string") return "Escreva um texto.";
+      const n = Array.from(v).length;
+      const teto = Math.min(p.max ?? Infinity, LIMITE_TEXTO[p.tipo]);
+      if (p.min !== null && n < p.min) return `Escreva pelo menos ${formatarNumero(p.min)} caracteres.`;
+      if (n > teto) return `Escreva no máximo ${formatarNumero(teto)} caracteres.`;
+      if (p.padrao && regexValida(p.padrao) && !new RegExp(`^(?:${p.padrao})$`, "u").test(v))
+        return "A resposta não está no formato pedido.";
+      return null;
+    }
+    case "escolha_unica":
+      return ehNumero(v) && p.opcoes.some((o) => o.valor === v) ? null : "Escolha uma das opções.";
+    case "multipla_escolha":
+      return Array.isArray(v) &&
+        v.every((x) => ehNumero(x) && p.opcoes.some((o) => o.valor === x)) &&
+        new Set(v).size === v.length
+        ? null
+        : "Escolha entre as opções.";
+    case "data":
+      return dataValida(v) ? null : "Informe uma data válida.";
+    case "hora":
+      return typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? null : "Informe uma hora válida.";
+    case "imagem":
+    case "audio":
+    case "video":
+      return typeof v === "string" && UUID.test(v) ? null : `Anexe ${NOME_MIDIA[p.tipo]} de novo.`;
+    default:
+      return null;
+  }
+}
+
+/** Erros por variável: perguntas inexistentes e respostas inválidas das perguntas exibidas. */
 export function conferirRespostas(f: Formulario, respostas: Respostas): Record<string, string> {
-  const { visiveis } = aplicarSaltos(f, respostas);
-  const exibidas = new Set(visiveis);
+  const conhecidas = new Set([...perguntas(f)].map(([, , p]) => p.variavel).filter(Boolean));
   const erros: Record<string, string> = {};
+  for (const k of Object.keys(respostas)) if (!conhecidas.has(k)) erros[k] = DESCONHECIDA;
+  const { exibidas } = aplicarSaltos(f, respostas);
   for (const [, , p] of perguntas(f)) {
-    if (!exibidas.has(p.variavel)) continue;
+    if (p.tipo === "nota" || !p.variavel || !exibidas.has(p)) continue;
     const erro = conferirResposta(p, respostas[p.variavel]);
     if (erro) erros[p.variavel] = erro;
   }

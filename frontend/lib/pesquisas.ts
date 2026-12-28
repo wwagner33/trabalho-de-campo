@@ -16,6 +16,15 @@ export type Pesquisa = Dados & {
   equipe: Membro[] | null;
   chave_publica: string | null;
   formulario: { versao: number | null; tem_rascunho: boolean };
+  ajustes: Ajustes;
+  /** Formulários recebidos: todos (coordenação e pesquisa) ou só os próprios (equipe de campo). */
+  envios: number;
+};
+export type Ajustes = {
+  limite_pendentes: number;
+  lembrete_copia_formularios: number;
+  lembrete_copia_horas: number;
+  cota_video_mb: number;
 };
 
 export const PAPEIS: Record<Papel, string> = {

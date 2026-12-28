@@ -6,7 +6,8 @@ const executablePath = process.env.CHROME_PATH || undefined;
 
 // No Windows, use PYTHON=..\\.venv\\Scripts\\python.exe (o padrão serve para Linux e macOS com o ambiente ativado).
 const python = process.env.PYTHON || "python3";
-// Os testes de gestão usam o Supabase local, configurado por scripts/preparar_local.py; os da coleta, não.
+// Os testes de gestão e do aplicativo de coleta usam o Supabase local, configurado por scripts/preparar_local.py;
+// as provas da Fase 0 (coleta.spec.ts), não.
 const variaveis = existsSync("../.env.local") ? " --env-file ../.env.local" : "";
 
 export default defineConfig({
@@ -25,6 +26,13 @@ export default defineConfig({
     {
       name: "celular-android",
       testMatch: "coleta.spec.ts",
+      use: { ...devices["Pixel 7"], launchOptions: { executablePath } },
+    },
+    {
+      // Aplicativo de coleta da Fase 3: celular sem internet, sincronização e a web da coordenação.
+      name: "coleta-campo",
+      testMatch: "coleta-app.spec.ts",
+      timeout: 120_000,
       use: { ...devices["Pixel 7"], launchOptions: { executablePath } },
     },
     {

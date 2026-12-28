@@ -7,7 +7,23 @@ import { useEffect, useRef } from "react";
  * Explica, em linguagem simples, como não perder os formulários guardados no aparelho.
  * Enquanto durar a falta de internet, uma faixa permite reabrir as orientações.
  */
-export function AvisoSemInternet({ online }: { online: boolean }) {
+export function AvisoSemInternet({
+  online,
+  pendentes,
+  teste = false,
+}: {
+  online: boolean;
+  /** Formulários e relatórios guardados que ainda não foram enviados. */
+  pendentes?: number;
+  /** Aplicativo de teste da Fase 0, que não envia nada. */
+  teste?: boolean;
+}) {
+  const guardados =
+    pendentes === undefined || pendentes === 0
+      ? null
+      : pendentes === 1
+        ? "Há 1 item guardado neste aparelho esperando envio."
+        : `Há ${pendentes} itens guardados neste aparelho esperando envio.`;
   const janela = useRef<HTMLDialogElement>(null);
 
   // Abre ao montar sem internet e a cada passagem de "com" para "sem" internet.
@@ -23,6 +39,7 @@ export function AvisoSemInternet({ online }: { online: boolean }) {
       {!online && (
         <div className="rounded-cartao border-2 border-sol bg-sol/25 p-3" role="note">
           <p className="font-bold text-terra-900">Sem internet. Os dados ficam guardados neste aparelho.</p>
+          {guardados && <p className="text-terra-900">{guardados}</p>}
           <button type="button" onClick={() => janela.current?.showModal()} className="mt-1 min-h-11 font-bold underline">
             Como não perder os dados
           </button>
@@ -40,6 +57,7 @@ export function AvisoSemInternet({ online }: { online: boolean }) {
             Você está sem internet
           </h2>
           <p className="text-lg">Pode continuar o trabalho. Tudo o que você coletar fica guardado neste aparelho.</p>
+          {guardados && <p className="rounded-xl bg-white p-3 text-lg font-bold">{guardados}</p>}
           <div>
             <p className="text-lg font-bold">Para não perder os dados:</p>
             <ol className="mt-2 space-y-3">
@@ -50,16 +68,18 @@ export function AvisoSemInternet({ online }: { online: boolean }) {
                 Espere todos os formulários serem enviados.
               </Passo>
               <Passo numero={3} titulo="Salve uma cópia de segurança">
-                Sempre que puder, no botão “Salvar cópia de segurança”.
+                Sempre que puder, no botão “Cópia de segurança”.
               </Passo>
               <Passo numero={4} titulo="Quando a internet voltar, abra o aplicativo">
                 Os formulários são enviados para a coordenação.
               </Passo>
             </ol>
           </div>
-          <p className="rounded-xl bg-white p-3 text-sm">
-            Versão de teste: a cópia de segurança e o envio chegam nas próximas fases.
-          </p>
+          {teste && (
+            <p className="rounded-xl bg-white p-3 text-sm">
+              Versão de teste: a cópia de segurança e o envio ficam no aplicativo de coleta.
+            </p>
+          )}
           <form method="dialog">
             <button
               type="submit"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Aparelhos } from "@/components/web/Aparelhos";
 import { useEu } from "@/components/web/Moldura";
 import { Botao, Campo, Cartao, Erro, Escolha, LinkGerado, useAcao, useDados } from "@/components/web/ui";
 import { api } from "@/lib/api";
@@ -22,6 +23,7 @@ function Pessoas() {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [link, setLink] = useState<Link>();
+  const [aparelhosDe, setAparelhosDe] = useState<string>();
   const agir = (acao: () => Promise<unknown>) => {
     setLink(undefined);
     void executar(acao).then(recarregar);
@@ -111,6 +113,14 @@ function Pessoas() {
               >
                 {p.situacao === "desativado" ? "Reativar" : "Desativar"}
               </Botao>
+              <Botao tipo="secundario" aria-expanded={aparelhosDe === p.id} onClick={() => setAparelhosDe(aparelhosDe === p.id ? undefined : p.id)}>
+                Aparelhos
+              </Botao>
+              {aparelhosDe === p.id && (
+                <div className="basis-full rounded-cartao bg-creme p-3">
+                  <Aparelhos rota={`/admin/usuarios/${p.id}/dispositivos`} dono={p.nome} />
+                </div>
+              )}
             </li>
           ))}
         </ul>

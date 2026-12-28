@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { montar, type Parcial } from "./montar";
 import { analisar } from "@/lib/formulario/condicao";
 import {
   aplicarSaltos,
@@ -8,48 +9,12 @@ import {
   LIMITES,
   mudarTipo,
   novaPergunta,
-  padraoMensuracao,
   validar,
   variaveisRemovidas,
-  type Formulario,
 } from "@/lib/formulario/esquema";
 
 // Os mesmos casos do Python (backend/tests/test_formulario.py).
 const CASOS = JSON.parse(readFileSync("../compartilhado/casos-formulario.json", "utf8"));
-type Parcial = { titulo?: string; descricao?: string; secoes: { titulo?: string; perguntas: Record<string, unknown>[] }[] };
-
-const PADRAO = {
-  variavel: "",
-  enunciado: "",
-  tipo: "texto_curto",
-  ajuda: "",
-  obrigatoria: false,
-  opcoes: [],
-  min: null,
-  max: null,
-  padrao: null,
-  rotulo_min: null,
-  rotulo_max: null,
-  sensivel: null,
-  se: null,
-};
-
-function montar(f: Parcial): Formulario {
-  return {
-    titulo: f.titulo ?? "",
-    descricao: f.descricao ?? "",
-    secoes: f.secoes.map((s) => ({
-      titulo: s.titulo ?? "",
-      perguntas: s.perguntas.map((p) => ({
-        ...PADRAO,
-        mensuracao: padraoMensuracao((p.tipo as string) ?? "texto_curto"),
-        ...p,
-        se: p.se ? analisar(p.se as string) : null,
-      })),
-    })),
-  } as Formulario;
-}
-
 const ordenar = (l: unknown[]) => l.map((x) => JSON.stringify(x)).sort();
 
 describe("validação (casos compartilhados)", () => {

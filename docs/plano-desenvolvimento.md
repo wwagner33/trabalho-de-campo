@@ -104,6 +104,16 @@ Demonstrar, com uma pesquisa demonstrativa e uma equipe de até 10 pessoas, que 
 | D30 | Início da coleta (Fase 2, a confirmar) | Exige uma versão publicada do formulário, o que encerra a D26 |
 | D31 | Limites do formulário (Fase 2, a confirmar) | 500 perguntas, 100 seções, 300 opções por pergunta, tamanhos máximos de texto, números de até 15 dígitos, envios de até 2 MiB |
 | D32 | Códigos de valores ausentes (Fase 2, a confirmar) | A configuração por pesquisa da seção 6.2.3 fica para a Fase 5, com a exportação; até lá valem os padrões (`-7`, `-9`, `NSA` e vazio) |
+| D33 | Padrões de projeto | Usados sempre que resolverem um problema concreto (por exemplo: fila serial, voo único, método-modelo, estratégia, repositório, fachada, observador), citados no comentário do módulo ou no ADR (confirmado pelo coordenador em 27/12/2026) |
+| D34 | Cifra local e bloqueio (Fase 3, a confirmar) | Chave de dados aleatória, envolvida pela chave do PIN (PBKDF2-HMAC-SHA-512, 220 mil iterações, conforme a OWASP) e, onde houver, pela da biometria (PRF, HKDF-SHA-256); bloqueio após 5 minutos sem uso; pausa de 30 s após 5 erros de PIN; "Esqueci o PIN" apaga os dados do aparelho (ADR 0008) |
+| D35 | Aparelho habilitado (Fase 3, a confirmar) | Segredo próprio de 256 bits por aparelho, guardado no servidor só como resumo; a revogação, pela pessoa ou pela administração, vale no contato seguinte e pode apagar os dados locais; cada aparelho pertence a uma pessoa |
+| D36 | Sincronização (Fase 3, a confirmar) | Identificadores gerados no aparelho; resposta por item (aceito, já recebido, rejeitado); lotes de até 50 formulários, 20 relatórios e 3,5 MB; o formulário só é "enviado" quando todos os arquivos chegam; envio ao desbloquear, ao voltar a internet, a cada 5 minutos e pelo botão |
+| D37 | Mídias (Fase 3, a confirmar) | Foto em JPEG reduzida a 2.000 px; áudio WebM, MP4, Ogg, MP3 ou AAC; vídeo MP4, WebM ou MOV; limites da especificação conferidos no aparelho e no servidor; cota de vídeo de 200 MB por pesquisa (ajustável); opção de enviar os arquivos só a pedido |
+| D38 | Retificação (Fase 3, a confirmar) | Motivo obrigatório; no aparelho, por quem coletou; na web, até o fim do período, pela coordenação em qualquer envio e pelos demais membros apenas nos próprios; todas as revisões preservadas |
+| D39 | Cópia de segurança (Fase 3, a confirmar) | Formato TDC1 (cabeçalho sem dados pessoais; conteúdo AES-256-GCM; chave RSA-OAEP-SHA-256); importação pela coordenação, pelos pesquisadores ou pela própria pessoa; a autoria das revisões importadas é de quem coletou; lembrete após 20 formulários ou 24 horas (ajustáveis) |
+| D40 | Período e expurgo (Fase 3, a confirmar) | O aplicativo não começa formulário fora do período; passado o prazo de envio (P9), a pesquisa sai do aparelho e os formulários já enviados são apagados com aviso; os não enviados ficam |
+| D41 | Limites no aparelho (Fase 3, a confirmar) | Até 100 itens sem envio no aparelho (o limite é o da pesquisa, ajustável pela coordenação) e 30 MB livres para começar um formulário |
+| D42 | Prova da Fase 0 (Fase 3, a confirmar) | Mantida em `/coleta/teste`, com link na primeira tela do aplicativo, para o reteste dos aparelhos; `/coleta` passa a ser o aplicativo de coleta |
 
 ### 2.3 Premissas adotadas (confirmar ou corrigir na revisão)
 
@@ -1185,11 +1195,16 @@ Todas sob `/api/v1`, com autenticação por token, exceto as indicadas.
 | `GET, PUT /pesquisas/{id}/formulario`; `POST /pesquisas/{id}/formulario/publicar` | Rascunho (com número de revisão) e publicação do formulário |
 | `GET /pesquisas/{id}/formulario/versoes/{n}` | Versão publicada, imutável |
 | `POST /formularios/importar`; `GET /pesquisas/{id}/formulario/exportar?formato=md\|pdf[&versao=n]` | Markdown e PDF, do rascunho ou de uma versão |
-| `POST /coleta/dispositivos`; `DELETE /coleta/dispositivos/{id}` | Habilitar e revogar aparelho |
+| `POST, GET /coleta/dispositivos`; `DELETE /coleta/dispositivos/{id}[?apagar=true]`; `GET /admin/usuarios/{id}/dispositivos` | Habilitar, listar e revogar aparelhos |
+| `POST /coleta/aparelho/situacao` | O aparelho confere se foi revogado (sem sessão; identificador e segredo no corpo) |
 | `GET /coleta/pesquisas` | Pacote das pesquisas a baixar para uso offline |
-| `POST /coleta/sincronizar` | Lote de formulários e revisões (idempotente) |
-| `POST /coleta/midias/autorizar`; `POST /coleta/midias/{id}/confirmar` | URL assinada e confirmação do envio de mídia |
-| `POST /pesquisas/{id}/relatorios-campo` | Relatório de campo |
+| `POST /coleta/sincronizar` | Lote de formulários, revisões e relatórios de campo (idempotente) |
+| `POST /coleta/midias/{id}/autorizar`; `POST /coleta/midias/{id}/confirmar` | URL assinada e confirmação do envio de mídia |
+| `GET /pesquisas/{id}/relatorios-campo` | Relatórios de campo recebidos (o envio segue com a sincronização) |
+| `GET /pesquisas/{id}/envios`; `GET /pesquisas/{id}/envios/{envio}[?revisao=n]`; `POST /pesquisas/{id}/envios/{envio}/revisoes` | Formulários recebidos, histórico e retificação na web |
+| `GET /pesquisas/{id}/midias/{midia}` | Link temporário para abrir uma foto, um áudio, um vídeo ou um anexo |
+| `POST /pesquisas/{id}/copias`; `POST /pesquisas/{id}/copias/{copia}/importar` | Enviar e importar a cópia de segurança |
+| `PUT /pesquisas/{id}/ajustes` | Ajustes da coleta (limite de pendências, lembrete da cópia, cota de vídeo) |
 | `GET /pesquisas/{id}/monitoramento`; `GET /pesquisas/{id}/monitoramento/pontos` | Indicadores; pontos em GeoJSON |
 | `POST /pesquisas/{id}/analises`; `GET /pesquisas/{id}/analises/{analise}/script` | Executar análise; ver o script correspondente |
 | `POST /pesquisas/{id}/graficos` | Gerar gráfico (SVG ou PNG) |

@@ -45,14 +45,17 @@ def usuario_atual(banco: Banco, authorization: Annotated[str | None, Header()] =
         select u.id, u.nome, u.email, u.perfil, u.situacao,
                exists (select 1 from auth.sessions s where s.id = :sessao and s.user_id = u.id) as sessao_ativa,
                exists (select 1 from auth.mfa_factors f
-                       where f.user_id = u.id and f.status = 'verified') as segundo_fator
+                       where f.user_id = u.id and f.status = 'verified') as segundo_fator,
+               exists (select 1 from dispositivo d
+                       where d.sessao_id = :sessao and d.revogado_em is not null) as aparelho_revogado
         from usuario u where u.id = :id
         """,
         id=dados["sub"],
         sessao=dados["session_id"],
     )
-    # A sessão é conferida no banco para que sair, desativar a conta ou trocar a senha valha na hora.
-    if not usuario or not usuario["sessao_ativa"]:
+    # A sessão é conferida no banco para que sair, desativar a conta, trocar a senha ou revogar o aparelho
+    # valha na hora.
+    if not usuario or not usuario["sessao_ativa"] or usuario["aparelho_revogado"]:
         raise HTTPException(401, "Sessão encerrada. Entre de novo.")
     if usuario["situacao"] != "ativo":
         raise HTTPException(403, "Esta conta não está ativa. Fale com a administração.")

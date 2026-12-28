@@ -5,8 +5,10 @@ import { useEffect, useState } from "react";
 import { contas, ErroApi } from "@/lib/api";
 import { Botao, Campo, Erro, useAcao } from "./ui";
 
-export function Entrar() {
+/** Entrada com e-mail e senha (e código, se ativado). Sem aoEntrar, segue para a lista de pesquisas. */
+export function Entrar({ aoEntrar }: { aoEntrar?: () => void } = {}) {
   const router = useRouter();
+  const seguirAdiante = () => (aoEntrar ? aoEntrar() : router.replace("/pesquisas"));
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [codigo, setCodigo] = useState("");
@@ -20,7 +22,7 @@ export function Entrar() {
     if (nivel?.nextLevel === "aal2" && nivel.currentLevel !== "aal2") {
       const { data } = await mfa.listFactors();
       setFator(data?.totp[0]?.id);
-    } else router.replace("/pesquisas");
+    } else seguirAdiante();
   };
 
   // Quem recarregou a página entre a senha e o código continua de onde parou.
@@ -45,7 +47,7 @@ export function Entrar() {
             const { mfa } = await contas();
             const { error } = await mfa.challengeAndVerify({ factorId: fator, code: codigo.trim() });
             if (error) throw new ErroApi("Código incorreto ou vencido. Confira e tente de novo.", 0);
-            router.replace("/pesquisas");
+            seguirAdiante();
           });
         }}
       >

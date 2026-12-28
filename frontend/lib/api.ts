@@ -31,11 +31,16 @@ async function pedir(rota: string, opcoes: RequestInit) {
 
 let cliente: Promise<Contas> | undefined;
 
+export type ConfiguracaoPublica = { supabase_url: string; supabase_chave_publica: string };
+
+/** Endereço do Supabase e chave pública (publicável), lidos da API. */
+export const configuracaoPublica = (): Promise<ConfiguracaoPublica> => pedir("/configuracao-publica", {});
+
 /** Cliente do serviço de contas; endereço e chave pública vêm da API, para não depender do momento do build. */
 export function contas(): Promise<Contas> {
-  cliente ??= pedir("/configuracao-publica", {})
+  cliente ??= configuracaoPublica()
     .then(
-      (c: { supabase_url: string; supabase_chave_publica: string }) =>
+      (c) =>
         new AuthClient({
           url: `${c.supabase_url}/auth/v1`,
           headers: { apikey: c.supabase_chave_publica },
@@ -59,10 +64,11 @@ async function token(): Promise<string> {
 }
 
 /** Chamada com a sessão da pessoa. */
-export async function api<T>(rota: string, metodo = "GET", corpo?: unknown): Promise<T> {
+export async function api<T>(rota: string, metodo = "GET", corpo?: unknown, cabecalhos: Record<string, string> = {}): Promise<T> {
   return pedir(rota, {
     method: metodo,
     headers: {
+      ...cabecalhos,
       Authorization: `Bearer ${await token()}`,
       ...(corpo === undefined ? {} : { "Content-Type": "application/json" }),
     },
