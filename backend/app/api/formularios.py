@@ -12,7 +12,7 @@ from sqlalchemy import Connection
 from app.api.esquemas import Entrada
 from app.api.pesquisas import exigir, exigir_aberta
 from app.banco import Banco, auditar, linha, linhas
-from app.dominio import formulario, markdown_formulario, pdf_formulario, permissoes
+from app.dominio import formulario, markdown_formulario, permissoes
 from app.sessao import Usuario
 
 router = APIRouter(tags=["formulários"])
@@ -197,6 +197,8 @@ def exportar(
         conteudo, tipo = markdown_formulario.exportar(f, numero).encode(), "text/markdown; charset=utf-8"
         arquivo = f"formulario-{nome}.md"
     else:
+        from app.dominio import pdf_formulario  # carga tardia: o fpdf traz o numpy (ADR 0004)
+
         conteudo, tipo, arquivo = pdf_formulario.gerar(f, numero), "application/pdf", f"questionario-{nome}.pdf"
     return Response(conteudo, media_type=tipo, headers={"Content-Disposition": f'attachment; filename="{arquivo}"'})
 

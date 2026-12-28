@@ -43,10 +43,12 @@
 | Fachada (GAMMA et al., 1994) | `backend/app/api/analise.py` | A tela precisando conhecer o conjunto, as técnicas, os gráficos e a auditoria |
 | Memoização por filtros | `POST /relatorios` | Um relatório de 30 itens com os mesmos filtros montando o conjunto 30 vezes |
 | Exclusão mútua (trava) | `TRAVA` em `backend/app/analise/graficos.py` | Duas requisições simultâneas alterando o estado global do Matplotlib |
+| Carga tardia (*lazy load*; FOWLER, 2002) | `backend/app/api/analise.py`, com os tipos leves em `backend/app/analise/tipos.py`; PDF do questionário em `backend/app/api/formularios.py` | A partida a frio de todas as rotas, inclusive a sincronização, pagando pandas, SciPy, Matplotlib e fpdf (ADR 0004) |
 
 - **Consequências:**
   - A chave mestra é o ponto mais sensível da fase. Quem a tiver, junto com uma exportação, pode testar os CPFs possíveis e desfazer os códigos. Ela fica só na variável de ambiente do servidor, nunca no repositório nem no banco. Se for trocada, os códigos mudam e deixam de casar com as exportações antigas. Enquanto a chave existir, o dado é pseudonimizado, não anonimizado (BRASIL, 2018, art. 12 e art. 13, § 4º).
   - Faixas, ano e município reduzem, mas não eliminam, o risco de reidentificação por combinação de características (plano, seção 6.5.4). Cabe à coordenação decidir o que marcar como sensível.
+  - A primeira análise de um processo novo paga a carga das bibliotecas científicas (cerca de 2,5 s nesta máquina, com o disco em cache). As demais rotas não a pagam: um teste confere, num processo novo, que `import main` não carrega numpy, pandas, SciPy, Matplotlib, XlsxWriter nem fpdf. Na máquina de desenvolvimento, a importação da API caiu de 3,7 s para 1,5 s.
   - Montar o conjunto a cada pedido custa uma leitura completa da pesquisa por análise. Para milhares de formulários, isso leva frações de segundo. Acima de 50 mil, a tela pede um filtro. Se for preciso, uma visão materializada pode entrar sem mudar a interface.
   - A tabulação de proteção aparece no texto lido por outros programas. É o preço de proteger quem abre o CSV no Excel. A OWASP registra que não há uma forma única segura para toda planilha e todo programa (OWASP, 2026). Quem não quiser a tabulação pode usar o XLSX.
   - A sessão de análise vive na aba do navegador: fechar a aba apaga a lista. É o mesmo comportamento de uma calculadora, e o relatório em PDF é o registro que fica.

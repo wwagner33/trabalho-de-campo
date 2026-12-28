@@ -6,23 +6,31 @@ quer ver, e o relatório e o script refazem os cálculos a partir do pedido (D52
 
 Permissões: análise, gráficos, relatório e exportação pseudonimizada para coordenação e pesquisadores; exportação
 identificada só para a coordenação, sempre registrada na auditoria. Toda exportação entra na auditoria (D56).
+
+Carga tardia (*lazy load*; FOWLER, 2002): os módulos de app/analise, que trazem pandas, SciPy, Matplotlib e
+XlsxWriter, só são importados dentro das rotas, na primeira chamada. Os modelos de entrada usam os tipos leves de
+app/analise/tipos.py. Assim, a partida a frio das rotas de sincronização e de gestão não paga as bibliotecas
+científicas (ADR 0004), e um teste garante isso.
 """
 
 import json
 from datetime import date
-from typing import Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import AnyHttpUrl, Field, StringConstraints, model_validator
 
-from app.analise import conjunto, exportar, graficos, relatorio, script, tecnicas
+from app.analise import tipos
 from app.api.esquemas import Entrada
 from app.api.pesquisas import exigir
 from app.banco import Banco, auditar, linha, linhas
 from app.dominio import permissoes
 from app.dominio.formulario import perguntas
 from app.sessao import Usuario
+
+if TYPE_CHECKING:
+    from app.analise import conjunto, graficos, tecnicas
 
 router = APIRouter(tags=["análise"])
 
@@ -46,7 +54,9 @@ class FiltrosEntrada(Entrada):
             raise ValueError("O subgrupo pede a variável e o valor.")
         return self
 
-    def dominio(self) -> conjunto.Filtros:
+    def dominio(self) -> "conjunto.Filtros":
+        from app.analise import conjunto
+
         return conjunto.Filtros(**self.model_dump())
 
 
@@ -57,16 +67,20 @@ class PedidoAnalise(Entrada):
     grupos: Annotated[list[float], Field(max_length=40)] = []
     metodo: Literal["pearson", "spearman", "kendall"] = "pearson"
 
-    def dominio(self) -> tecnicas.Pedido:
+    def dominio(self) -> "tecnicas.Pedido":
+        from app.analise import tecnicas
+
         return tecnicas.Pedido(self.tecnica, tuple(self.variaveis), self.grupo, tuple(self.grupos), self.metodo)
 
 
 class PedidoGrafico(Entrada):
-    tipo: graficos.Tipo
+    tipo: tipos.TipoGrafico
     variaveis: Annotated[list[NomeVariavel], Field(max_length=20)] = []
     grupo: NomeVariavel | None = None
 
-    def dominio(self) -> graficos.PedidoGrafico:
+    def dominio(self) -> "graficos.PedidoGrafico":
+        from app.analise import graficos
+
         return graficos.PedidoGrafico(self.tipo, tuple(self.variaveis), self.grupo)
 
 
@@ -99,9 +113,9 @@ class Relatorio(Entrada):
 
 class Exportacao(Entrada):
     filtros: FiltrosEntrada = FiltrosEntrada()
-    formato: exportar.Formato = "csv"
+    formato: tipos.Formato = "csv"
     rotulos: bool = False
-    coordenadas: conjunto.Coordenadas = "municipio"
+    coordenadas: tipos.Coordenadas = "municipio"
     identificada: bool = False
     endereco: Annotated[AnyHttpUrl, Field(max_length=200)] | None = None  # da tela, para os links das mídias
 
@@ -127,6 +141,8 @@ class Ausentes(Entrada):
 
 
 def _montar(banco, usuario, pesquisa_id: UUID, filtros: FiltrosEntrada, acao: str = "analisar", **opcoes):
+    from app.analise import conjunto
+
     p = exigir(banco, usuario, pesquisa_id, acao)
     return p, conjunto.montar(banco, p, filtros.dominio(), **opcoes)
 
@@ -136,12 +152,14 @@ def _nome_de(usuario: dict) -> str:
 
 
 def _anexo(conteudo: bytes, tipo: str, arquivo: str) -> Response:
-    if len(conteudo) > exportar.LIMITE_BYTES:
+    if len(conteudo) > tipos.LIMITE_BYTES:
         raise HTTPException(413, "O arquivo passou de 4 MB: aplique um filtro ou escolha menos itens.")
     return Response(conteudo, media_type=tipo, headers={"Content-Disposition": f'attachment; filename="{arquivo}"'})
 
 
 def _hoje() -> str:
+    from app.analise import conjunto
+
     return conjunto.agora_texto()[:10]
 
 
@@ -165,6 +183,8 @@ def _pode_ser_resposta(q: dict, codigo: int) -> bool:
 @router.get("/pesquisas/{pesquisa_id}/analise")
 def preparar(pesquisa_id: UUID, usuario: Usuario, banco: Banco) -> dict:
     """O que a tela de análise oferece: variáveis (já tratadas), filtros possíveis, técnicas e gráficos."""
+    from app.analise import graficos, tecnicas
+
     p, c = _montar(banco, usuario, pesquisa_id, FiltrosEntrada())
     coletores = linhas(
         banco,
@@ -198,6 +218,8 @@ def preparar(pesquisa_id: UUID, usuario: Usuario, banco: Banco) -> dict:
 
 @router.post("/pesquisas/{pesquisa_id}/analises")
 def analisar(pesquisa_id: UUID, dados: Analise, usuario: Usuario, banco: Banco) -> dict:
+    from app.analise import tecnicas
+
     _, c = _montar(banco, usuario, pesquisa_id, dados.filtros)
     resultado = tecnicas.tecnica(dados.pedido.tecnica).executar(c, dados.pedido.dominio())
     return resultado | {"filtros": c.descricao_filtros, "formularios": len(c)}
@@ -206,6 +228,8 @@ def analisar(pesquisa_id: UUID, dados: Analise, usuario: Usuario, banco: Banco) 
 @router.post("/pesquisas/{pesquisa_id}/analises/script")
 def ver_script(pesquisa_id: UUID, dados: Analise, usuario: Usuario, banco: Banco) -> dict:
     """Script Python que refaz a análise sobre o CSV exportado com os mesmos filtros (seção 6.5.6)."""
+    from app.analise import script, tecnicas
+
     p, c = _montar(banco, usuario, pesquisa_id, dados.filtros)
     t = tecnicas.tecnica(dados.pedido.tecnica)
     arquivo, codigo = script.gerar(c, t, dados.pedido.dominio(), p["nome"], _hoje())
@@ -214,6 +238,8 @@ def ver_script(pesquisa_id: UUID, dados: Analise, usuario: Usuario, banco: Banco
 
 @router.post("/pesquisas/{pesquisa_id}/graficos", response_model=None)
 def grafico(pesquisa_id: UUID, dados: Grafico, usuario: Usuario, banco: Banco) -> dict | Response:
+    from app.analise import graficos
+
     _, c = _montar(banco, usuario, pesquisa_id, dados.filtros)
     g = graficos.gerar(c, dados.pedido.dominio())
     if dados.formato == "png":
@@ -234,6 +260,8 @@ def gerar_relatorio(pesquisa_id: UUID, dados: Relatorio, usuario: Usuario, banco
 
     Itens com os mesmos filtros usam o mesmo conjunto (lido uma vez só do banco).
     """
+    from app.analise import conjunto, exportar, graficos, relatorio, tecnicas
+
     p = exigir(banco, usuario, pesquisa_id, "analisar")
     conjuntos: dict[str, conjunto.Conjunto] = {}
     itens = []
@@ -255,6 +283,8 @@ def gerar_relatorio(pesquisa_id: UUID, dados: Relatorio, usuario: Usuario, banco
 @router.post("/pesquisas/{pesquisa_id}/exportacoes")
 def exportar_dados(pesquisa_id: UUID, dados: Exportacao, usuario: Usuario, banco: Banco) -> Response:
     """Dados, dicionário, metadados e lista de mídias. A identificada é só da coordenação e fica na auditoria."""
+    from app.analise import conjunto, exportar
+
     acao = "ver_identificados" if dados.identificada else "exportar"
     tratamento = "identificado" if dados.identificada else "pseudonimizado"
     p, c = _montar(

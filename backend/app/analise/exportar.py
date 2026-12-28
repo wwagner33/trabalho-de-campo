@@ -21,15 +21,15 @@ import re
 import unicodedata
 import zipfile
 from dataclasses import dataclass
-from typing import Literal
 
 import pandas as pd
 import xlsxwriter
 
+from app.analise import tipos
 from app.analise.conjunto import NOMINAL, NSA, OPCAO, ORDINAL, ROTULO_AUSENTE, SR, Conjunto, Variavel
 
-Formato = Literal["csv", "tsv", "xlsx"]
-LIMITE_BYTES = 4_000_000  # a resposta de uma função da Vercel tem limite de 4,5 MB
+Formato = tipos.Formato
+LIMITE_BYTES = tipos.LIMITE_BYTES
 _FORMULA = ("=", "+", "-", "@", "\uff1d", "\uff0b", "\uff0d", "\uff20", "\t", "\r", "\n")
 _PROTECAO = "\t"
 

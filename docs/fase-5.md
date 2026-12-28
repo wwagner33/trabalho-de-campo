@@ -32,7 +32,7 @@ A coordenação também ajusta, em **Exportar dados**, os **códigos de valores 
 | O CSV abre corretamente no Excel em português (acentos e separador), no pandas e no R | Atendido no pandas e no módulo `csv`: UTF-8 com marca de ordem de bytes, ponto e vírgula, vírgula decimal e CRLF, o formato que o Excel em português abre direto e que o R lê com `read.csv2`. **A abertura no Excel e no R fica a cargo do coordenador** (`docs/testes/dispositivos.md`, parte 4) |
 | Um pesquisador membro não consegue fazer exportação identificada | Atendido: a API responde 403, a tela não mostra a opção, e o teste de permissões rota a rota cobre as oito rotas novas para cada papel |
 
-Totais: 325 testes de unidade, 709 da API (Supabase local, com Storage) e 48 de ponta a ponta: 16 da Fase 0, 10 da coleta, 11 da gestão, 5 do monitoramento e 6 da análise.
+Totais: 325 testes de unidade, 711 da API (Supabase local, com Storage) e 48 de ponta a ponta: 16 da Fase 0, 10 da coleta, 11 da gestão, 5 do monitoramento e 6 da análise.
 
 ## Decisões tomadas durante a execução
 
@@ -73,6 +73,7 @@ O texto completo está na seção 2.2 do plano e no ADR 0010. Os padrões de pro
 - **Cinza de "Outras" confundível** com uma cor vizinha no gráfico de setores, para daltônicos. Agora é um cinza claro fora da paleta categórica, conferido por script.
 - **Título de gráfico sozinho no fim da página** do PDF. Agora o título só entra se o gráfico couber na mesma página.
 - **Chave mestra fraca aceita.** Uma `CHAVE_PSEUDONIMIZACAO` curta, como uma palavra, seria aceita, e quem a adivinhasse poderia refazer os códigos dos CPFs. Agora o serviço recusa chaves com menos de 32 caracteres, e há teste.
+- **Bibliotecas científicas na partida de todas as rotas.** A rota de análise importava pandas, SciPy, Matplotlib e XlsxWriter ao iniciar a API, contra a decisão do ADR 0004. Toda partida a frio, inclusive a da sincronização do aplicativo de coleta, passava a pagar cerca de 2,6 s a mais. O PDF do questionário (Fase 2) já trazia o fpdf e o numpy. Agora esses módulos só são carregados na primeira chamada das rotas que os usam (carga tardia). A importação da API caiu de 3,7 s para 1,5 s nesta máquina, e um teste confere, num processo novo, que nenhuma dessas bibliotecas é carregada na partida.
 - **Ponto com sinal coberto por um agrupamento** (Fase 4, achado nesta fase). Perto da divisa, o ícone de um agrupamento vizinho podia ficar por cima do ponto com sinal de qualidade, e o toque ia para o agrupamento. No teste de ponta a ponta, o clique no ponto fora do município (em Fortaleza) caía no agrupamento "119 formulários" de Caucaia e Maranguape. Agora os pontos com sinal ficam sempre acima dos agrupamentos.
 - **CI da Fase 4 com falha nos testes de ponta a ponta.** O log da execução só abre com autenticação, e a causa não foi confirmada; o defeito acima é a mais provável. No teste "um envio novo aparece em até 30 segundos", o cronômetro começava antes de abrir o Python que faz o envio, e numa máquina lenta esse tempo contava como atraso do painel. Agora o prazo conta a partir do envio gravado. A CI também passou a registrar cada falha como anotação do GitHub, legível sem o log completo.
 - **Região de rolagem do script fora do alcance do teclado** (achado da verificação automática de acessibilidade). O bloco do script passou a ser uma região focável com nome.

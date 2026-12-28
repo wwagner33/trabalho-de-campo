@@ -21,12 +21,12 @@ import threading
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from typing import Literal
 
 import numpy as np
 import pandas as pd
 from fastapi import HTTPException
 
+from app.analise import tipos
 from app.analise.conjunto import ESCALAR, NOMINAL, OPCAO, ORDINAL, Conjunto
 from app.analise.tecnicas import valores_da_variavel
 
@@ -42,7 +42,7 @@ MAX_FATIAS = 6
 MAX_PONTOS_TABELA = 1000
 TRAVA = threading.RLock()
 
-Tipo = Literal["barras", "setores", "histograma", "caixa", "dispersao", "linha", "likert"]
+Tipo = tipos.TipoGrafico
 
 
 @dataclass(frozen=True)

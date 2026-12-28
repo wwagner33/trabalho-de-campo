@@ -23,6 +23,7 @@ import pandas as pd
 from fastapi import HTTPException
 from sqlalchemy import Connection
 
+from app.analise import tipos
 from app.banco import linha, linhas
 from app.coleta import FUSO
 from app.dominio import condicao, pseudonimo
@@ -33,7 +34,7 @@ ROTULO_AUSENTE = {NSA: "Não se aplica", SR: "Sem resposta"}
 PADRAO_AUSENTES = {"nsa_numero": -7, "sr_numero": -9, "nsa_texto": "NSA", "sr_texto": ""}
 LIMITE_FORMULARIOS = 50_000
 
-Coordenadas = Literal["exatas", "arredondadas", "municipio", "removidas"]
+Coordenadas = tipos.Coordenadas
 Tratamento = Literal["pseudonimizado", "identificado"]
 CASAS_ARREDONDADAS = 2  # cerca de 1,1 km na latitude
 
