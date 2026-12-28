@@ -1,4 +1,4 @@
-# Segurança — registro das Fases 0 a 4
+# Segurança — registro das Fases 0 a 5
 
 Complementa a seção 8.1 do plano. Atualizar a cada fase.
 
@@ -67,6 +67,25 @@ Limite conhecido: a sessão fica no armazenamento do navegador, legível por um 
 | Nomes de pessoas e municípios no mapa, nos balões e nas dicas montados com `textContent`, nunca como HTML | `frontend/components/web/monitoramento/Mapa.tsx`, `Evolucao.tsx` |
 | O mapa de fundo é pedido pelo navegador ao OpenStreetMap só com a origem do site como `Referer` (`strict-origin-when-cross-origin`), como pede a política da OSMF; os testes automatizados não baixam imagens | `frontend/next.config.ts`, `frontend/tests/e2e/monitoramento.spec.ts` |
 
+### Acrescentados na Fase 5 (ADR 0010)
+
+| Controle | Onde |
+|---|---|
+| Variáveis sensíveis tratadas por padrão em telas, análises, gráficos, relatórios e exportações: código HMAC-SHA-256, remoção ou generalização | `backend/app/analise/conjunto.py`, `backend/app/dominio/pseudonimo.py` |
+| Chave do código própria de cada pesquisa, derivada por HKDF-SHA-256 da chave mestra `CHAVE_PSEUDONIMIZACAO`, que só existe na variável de ambiente do servidor; chave mestra com menos de 32 caracteres recusada | `backend/app/dominio/pseudonimo.py` |
+| Exportação identificada (dados pessoais e coordenadas exatas) só pela coordenação; análise e exportação pseudonimizada só por coordenação e pesquisadores; a equipe de campo não tem acesso; matriz testada rota por rota | `backend/app/dominio/permissoes.py`, `backend/tests/test_pesquisas.py` |
+| Toda exportação, pseudonimizada ou identificada, e toda mudança dos códigos de ausentes entram na auditoria, com formato, opções, número de formulários e filtros | `backend/app/api/analise.py` |
+| O comentário livre do coletor sai da exportação pseudonimizada | `backend/app/analise/conjunto.py` |
+| Texto que comece com `=`, `+`, `-`, `@` (ou as variantes de largura dupla), tabulação, retorno ou quebra de linha ganha uma tabulação na frente, dentro das aspas, nos arquivos CSV e TSV (OWASP); no XLSX, todo texto é gravado como texto, com a conversão automática de fórmulas, links e números desligada | `backend/app/analise/exportar.py` |
+| O script baixado traz os textos da pesquisa só em linhas de comentário: um nome com `"""` ou quebra de linha não vira código no computador de quem o roda | `backend/app/analise/script.py` |
+| O relatório em PDF e o script refazem os cálculos no servidor a partir dos pedidos: um resultado alterado no navegador não chega ao PDF | `backend/app/api/analise.py` |
+| A lista de mídias traz o link da página do formulário, que exige entrar na plataforma, e não um link assinado do arquivo | `backend/app/analise/exportar.py` |
+| Limites contra pedidos pesados: 50 mil formulários por pedido, 4 MB por arquivo, 30 itens por relatório, 40 variáveis por análise e 20 por gráfico; nomes de arquivo só com letras ASCII, números e hífens no `Content-Disposition` | `backend/app/analise/`, `backend/app/api/analise.py` |
+| Gráficos desenhados sem o pyplot, com uma trava para o estado global do Matplotlib: duas requisições simultâneas não misturam figuras | `backend/app/analise/graficos.py` |
+| O SVG dos gráficos aparece na tela como imagem (`<img>` com endereço `data:`), em que o navegador não executa scripts | `frontend/components/web/analise/Resultados.tsx` |
+
+Limite conhecido: a chave mestra é o ponto mais sensível desta fase. Quem a tiver, junto com uma exportação, pode testar os CPFs possíveis e desfazer os códigos. Ela não vai para o repositório, para o banco nem para o chat. Se vazar, deve ser trocada, e os códigos antigos deixam de casar com os novos.
+
 ## Pendências que dependem do coordenador
 
 1. ~~Desligar o cadastro público no projeto remoto~~ — feito pelo coordenador em 27/12/2026.
@@ -78,7 +97,7 @@ Limite conhecido: a sessão fica no armazenamento do navegador, legível por um 
 |---|---|---|---|
 | CVE-2026-137940 | Pillow 13.0.0 (dependência indireta do Matplotlib) | Sem versão corrigida publicada em 27/12/2026 | Afeta `ImageMath` (divisão e módulo) com imagens TIFF não confiáveis. A plataforma não usa `ImageMath` nem abre TIFF de terceiros. Revisar a cada fase e remover a exceção quando houver correção. |
 
-Fora da exceção: em 28/12/2026, `npm audit` com as dependências de desenvolvimento acusa um ReDoS moderado no `semver` 7.0.0 a 7.8.5 (GHSA-rfgr-cjwv-66j6), usado pelo `@serwist/turbopack` só durante o build, ainda sem correção. Ele não chega à produção, e a CI, que audita só as dependências de produção a partir do nível alto, não o acusa. Revisar na Fase 5.
+Fora da exceção: em 28/12/2026, `npm audit` com as dependências de desenvolvimento acusa um ReDoS moderado no `semver` 7.0.0 a 7.8.5 (GHSA-rfgr-cjwv-66j6), usado pelo `@serwist/turbopack` só durante o build, ainda sem correção. Ele não chega à produção, e a CI, que audita só as dependências de produção a partir do nível alto, não o acusa. Revisto na Fase 5 (28/12/2026): continua sem correção e só no build; as dependências de produção não têm vulnerabilidades conhecidas (`npm audit --omit=dev`: 0; `pip-audit`: nenhuma além da exceção do Pillow). As bibliotecas novas da Fase 5 (XlsxWriter na produção; openpyxl só nos testes) entraram na auditoria. Revisar na Fase 6.
 
 ## Limites conhecidos (por desenho)
 

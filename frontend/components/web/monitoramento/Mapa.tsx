@@ -86,6 +86,9 @@ function balao(p: Ponto, linkDoEnvio: (id: string) => string): HTMLElement {
   return caixa;
 }
 
+/** Deslocamento de camada dos pontos com sinal (o Leaflet empilha os marcadores pela latitude). */
+const SOBRE_OS_GRUPOS = 1000;
+
 function icone(texto: string, classe: string, tamanho: number, comSinal = false): L.DivIcon {
   const e = elemento("span", texto, classe);
   e.style.width = e.style.height = `${tamanho}px`;
@@ -94,8 +97,8 @@ function icone(texto: string, classe: string, tamanho: number, comSinal = false)
 }
 
 /** Marcador com nome completo: o Leaflet o torna um botão focável, e o nome vem do rótulo, não do número. */
-function marcador(lat: number, lon: number, icon: L.DivIcon, rotulo: string): L.Marker {
-  return L.marker([lat, lon], { icon, title: rotulo }).on("add", (e) =>
+function marcador(lat: number, lon: number, icon: L.DivIcon, rotulo: string, zIndexOffset = 0): L.Marker {
+  return L.marker([lat, lon], { icon, title: rotulo, zIndexOffset }).on("add", (e) =>
     (e.target as L.Marker).getElement()?.setAttribute("aria-label", rotulo),
   );
 }
@@ -221,7 +224,9 @@ export default function Mapa({
         const [lon, lat] = item.ponto.geometry.coordinates;
         const conteudo = () => balao(item.ponto, linkRef.current);
         if (item.ponto.properties.sinais.length) {
-          marcador(lat, lon, icone("!", "mapa-sinal", 22), `Formulário com sinal de qualidade: ${item.ponto.properties.sinais.join("; ")}`)
+          // Acima dos agrupamentos: perto da divisa, o ícone de um agrupamento vizinho cobriria o ponto e o toque.
+          const rotulo = `Formulário com sinal de qualidade: ${item.ponto.properties.sinais.join("; ")}`;
+          marcador(lat, lon, icone("!", "mapa-sinal", 22), rotulo, SOBRE_OS_GRUPOS)
             .bindPopup(conteudo)
             .addTo(grupo);
         } else {

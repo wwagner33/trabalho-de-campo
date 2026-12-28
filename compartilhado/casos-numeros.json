@@ -1,0 +1,28 @@
+{
+  "descricao": "Números dos resultados de análise: mesmos textos na tela (frontend/lib/analise.ts, formatar) e no relatório em PDF (backend/app/analise/relatorio.py, formatar). Arredondamento do valor binário exato, com empate para longe do zero (como Number.prototype.toFixed). null representa ausente; 'infinito' é o infinito.",
+  "casos": [
+    { "valor": null, "formato": "decimal", "texto": "—" },
+    { "valor": "infinito", "formato": "decimal", "texto": "—" },
+    { "valor": "Feminino", "formato": "texto", "texto": "Feminino" },
+    { "valor": 12, "formato": "texto", "texto": "12" },
+    { "valor": 41, "formato": "inteiro", "texto": "41" },
+    { "valor": 2.5, "formato": "inteiro", "texto": "3" },
+    { "valor": 12.25, "formato": "percentual", "texto": "12,3%" },
+    { "valor": 33.33333333333333, "formato": "percentual", "texto": "33,3%" },
+    { "valor": 100, "formato": "percentual", "texto": "100,0%" },
+    { "valor": 0.0004, "formato": "p", "texto": "< 0,001" },
+    { "valor": 0.001, "formato": "p", "texto": "0,001" },
+    { "valor": 0.0495, "formato": "p", "texto": "0,050" },
+    { "valor": 0.125, "formato": "p", "texto": "0,125" },
+    { "valor": 1, "formato": "p", "texto": "1,000" },
+    { "valor": 7, "formato": "decimal", "texto": "7" },
+    { "valor": -3, "formato": "decimal", "texto": "-3" },
+    { "valor": 1.005, "formato": "decimal", "texto": "1,0050" },
+    { "valor": 0.03125, "formato": "decimal", "texto": "0,0313" },
+    { "valor": -0.03125, "formato": "decimal", "texto": "-0,0313" },
+    { "valor": 1234.56789, "formato": "decimal", "texto": "1234,5679" },
+    { "valor": 2.5e15, "formato": "decimal", "texto": "2500000000000000" },
+    { "valor": 2.5e16, "formato": "decimal", "texto": "2,50000e+16" },
+    { "valor": 0.5e-7, "formato": "decimal", "texto": "0,0000" }
+  ]
+}

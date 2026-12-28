@@ -145,8 +145,10 @@ test("a equipe de campo vê só o próprio progresso", async ({ browser }) => {
 test("um envio novo aparece em até 30 segundos, sem recarregar a página", async () => {
   await expect(web.getByTestId("recebidos")).toHaveText("170");
   await web.evaluate(() => ((window as unknown as { semRecarregar: boolean }).semRecarregar = true));
-  const inicio = Date.now();
   ajudante("enviar", dados.pesquisa, dados.outra);
+  // O prazo conta a partir do envio já gravado no servidor: o ajudante é síncrono, e o tempo de abrir o Python (alguns
+  // segundos numa máquina lenta da CI) não é atraso do painel.
+  const inicio = Date.now();
   // 30 s do intervalo e uma folga para a própria consulta.
   await expect(web.getByTestId("recebidos")).toHaveText("171", { timeout: 35_000 });
   const segundos = (Date.now() - inicio) / 1000;

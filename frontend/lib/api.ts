@@ -76,11 +76,19 @@ export async function api<T>(rota: string, metodo = "GET", corpo?: unknown, cabe
   }) as Promise<T>;
 }
 
-/** Baixa um arquivo da API (com a sessão) e o entrega ao navegador com o nome indicado pelo servidor. */
-export async function baixar(rota: string): Promise<void> {
+/**
+ * Baixa um arquivo da API (com a sessão) e o entrega ao navegador com o nome indicado pelo servidor. Com corpo, o
+ * pedido é um POST em JSON (exportação e relatório da análise).
+ */
+export async function baixar(rota: string, corpo?: unknown): Promise<void> {
   const r = await fetch(`/api/v1${rota}`, {
     cache: "no-store",
-    headers: { Authorization: `Bearer ${await token()}` },
+    method: corpo === undefined ? "GET" : "POST",
+    headers: {
+      Authorization: `Bearer ${await token()}`,
+      ...(corpo === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
   }).catch(() => {
     throw new ErroApi("Sem conexão com o serviço. Confira a internet e tente de novo.", 0);
   });

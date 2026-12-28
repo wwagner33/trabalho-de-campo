@@ -17,3 +17,5 @@ fpdf2==2.9.0
 regex==2026.12.28
 # Fuso America/Fortaleza em qualquer servidor (o Linux da Vercel pode não trazer a base de fusos).
 tzdata==2026.6
+# Fase 5: planilha XLSX da exportação (Python puro; fórmulas, links e números em texto desligados).
+XlsxWriter==3.3.7

@@ -1,8 +1,9 @@
-# Roteiro de teste nos aparelhos — Fases 0, 3 e 4
+# Roteiro de teste nos aparelhos — Fases 0, 3, 4 e 5
 
 **Parte 1 (Fase 0):** confirmar, em aparelhos reais, que o navegador guarda dados, fotos e localização sem internet (plano, Fase 0, entrega 4).
 **Parte 2 (Fase 3):** saída de campo simulada com o aplicativo de coleta (plano, Fase 3, validação pelo solicitante).
 **Parte 3 (Fase 4):** acompanhar no computador, pelo monitoramento, uma coleta feita por outra pessoa no celular (plano, Fase 4, validação pelo solicitante).
+**Parte 4 (Fase 5):** conferir no computador a análise e a exportação com uma ferramenta estatística de sua preferência (plano, Fase 5, validação pelo solicitante).
 **Tempo estimado:** cerca de 15 minutos por aparelho, mais o tempo de reiniciar.
 **Aparelhos previstos:** 3 Android (decisão D17). iPhone/iPad ficam para quando houver um disponível.
 
@@ -132,5 +133,34 @@ Mantenha o aplicativo instalado nos aparelhos durante as Fases 1 a 3 e abra-o de
 ## Anotações da Parte 3
 
 | Computador e celular usados | Passos concluídos | Problemas observados |
+|---|---|---|
+| | / 10 | |
+
+# Parte 4 — Conferir a análise e a exportação (Fase 5)
+
+**Tempo estimado:** 30 minutos. **Pré-requisitos:** Fases 1 a 5 publicadas; uma pesquisa fictícia com pelo menos 10 formulários enviados (por exemplo, a das Partes 2 e 3), com ao menos uma pergunta de número e duas de escolha única; uma ferramenta estatística de sua preferência (R, jamovi, SPSS, Stata ou outra) e, para o passo 6, o Python com pandas e SciPy. Use apenas dados fictícios.
+
+**Na plataforma, com a conta da coordenação**
+
+1. Abra a pesquisa e toque em **Analisar**. Em **O que você quer ver?**, escolha **Resumo de uma variável numérica** e uma pergunta de número. Toque em **Calcular** e anote a média, o desvio padrão e a mediana.
+2. Escolha **Cruzamento de duas variáveis** com duas perguntas de escolha única. Anote o qui-quadrado, o valor-*p* e o V de Cramér.
+3. Escolha **Gráfico de barras** com uma pergunta de escolha única e toque em **Gerar gráfico**. Abaixo do gráfico, confira a tabela de dados.
+4. No resumo do passo 1, toque em **Ver script** e depois em **Baixar script**.
+5. Volte à pesquisa e toque em **Exportar dados**. Escolha **CSV** e, em **Respostas de escolha**, **Códigos**. Toque em **Baixar arquivo**. Abra o `dados.csv` do arquivo ZIP no Excel: os acentos aparecem certos e cada pergunta fica numa coluna.
+
+**Fora da plataforma**
+
+6. Coloque o script e o `dados.csv` na mesma pasta e rode `python <nome do script> dados.csv`. O resultado tem de ser igual ao do passo 1.
+7. Na sua ferramenta, abra o `dados.csv` (no R: `read.csv2("dados.csv", fileEncoding = "UTF-8-BOM")`). Trate como ausentes os códigos `-7` (Não se aplica) e `-9` (Sem resposta), ou os que a pesquisa usar (veja o `metadados.csv`). Refaça o resumo do passo 1 e o cruzamento do passo 2: os números têm de coincidir. A plataforma calcula o qui-quadrado **sem** a correção de Yates; no R, use `chisq.test(tabela, correct = FALSE)`.
+
+**De volta à plataforma**
+
+8. Na tela **Analisar**, marque **Incluir no relatório** nos passos 1, 2 e 3 e toque em **Gerar relatório em PDF**. Imprima em A4 e confira se o texto, as tabelas e o gráfico estão legíveis.
+9. Entre com a conta de um pesquisador da pesquisa e abra **Exportar dados**: a opção **Exportação identificada** não aparece. Entre com a conta de alguém da equipe de campo: o cartão **Análise e exportação** não aparece.
+10. Se a pesquisa tiver uma pergunta marcada como sensível (por exemplo, CPF com código), confira no `dados.csv` que ela traz só códigos de 16 caracteres, nunca o valor digitado.
+
+## Anotações da Parte 4
+
+| Ferramenta usada | Passos concluídos | Diferenças encontradas |
 |---|---|---|
 | | / 10 | |

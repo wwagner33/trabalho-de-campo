@@ -120,6 +120,16 @@ Demonstrar, com uma pesquisa demonstrativa e uma equipe de até 10 pessoas, que 
 | D46 | Pendências do aparelho (Fase 4, a confirmar) | Informadas pelo aplicativo a cada sincronização, por pesquisa (formulários e relatórios à espera); o painel mostra a soma dos aparelhos não revogados com a hora da informação |
 | D47 | Quem vê o monitoramento (Fase 4, a confirmar) | Coordenação e pesquisadores veem a pesquisa inteira; a equipe de campo vê só o próprio progresso, inclusive no mapa e na tabela de pessoas |
 | D48 | Mapa do monitoramento (Fase 4, a confirmar) | Fundo do OpenStreetMap só na web da coordenação, dentro da política de uso da OSMF, que veda o uso sem internet; pontos agrupados (raio de 56 px) e desenhados em canvas; fluidez aceita quando, com a CPU 4 vezes mais lenta, nenhuma tarefa da página passa de 200 ms ao mover o mapa com 500 pontos |
+| D49 | Quem analisa e exporta (Fase 5, a confirmar) | Coordenação e pesquisadores da pesquisa analisam e fazem a exportação pseudonimizada; a equipe de campo não tem acesso à análise; a exportação identificada e o ajuste dos códigos de ausentes são só da coordenação (ADR 0010) |
+| D50 | Código da pseudonimização (Fase 5, a confirmar) | Os 16 primeiros caracteres hexadecimais do HMAC-SHA-256; chave da pesquisa derivada por HKDF-SHA-256 da chave mestra `CHAVE_PSEUDONIMIZACAO`, com o identificador da pesquisa no contexto; valor normalizado antes (NFKC, espaços, minúsculas; só os dígitos quando o valor tem apenas dígitos e pontuação, como um CPF) |
+| D51 | Generalização, coordenadas e comentário (Fase 5, a confirmar) | Números em faixas de 10 e datas reduzidas ao ano; na exportação pseudonimizada, as coordenadas saem trocadas pelo município (padrão), arredondadas para duas casas ou removidas, e as exatas só na identificada; o comentário livre do coletor sai da pseudonimizada; variáveis com código não entram nas análises |
+| D52 | Sessão de análise sem estado no servidor (Fase 5, a confirmar) | A lista de análises fica no navegador (`sessionStorage`); o relatório em PDF e o script refazem os cálculos a partir dos pedidos; cada item do relatório leva os próprios filtros; até 30 itens por relatório |
+| D53 | Conjunto de dados (Fase 5, a confirmar) | Revisão mais recente de cada formulário; pergunta que não existia na versão respondida conta como "Não se aplica"; escala com os pontos rotulados nas pontas, numérica mesmo na exportação com rótulos; até 50 mil formulários por pedido e 4 MB por resposta |
+| D54 | Técnicas (Fase 5, a confirmar) | Qui-quadrado sem a correção de Yates, com o teste exato de Fisher nas tabelas 2 × 2 e aviso quando mais de 20% das esperadas ficam abaixo de 5; tamanhos de efeito: V de Cramér, *d* de Cohen, correlação bisserial de postos, η² e ε²; sem moda quando nenhum valor se repete |
+| D55 | Números e gráficos (Fase 5, a confirmar) | Mesmo arredondamento na tela e no PDF (empate para longe do zero, sobre o valor binário exato); gráficos gerados no servidor com Matplotlib, em SVG na tela e em PNG no relatório, sempre com a tabela; setores com no máximo seis fatias ("Outras" agrupa o resto) |
+| D56 | Exportação e auditoria (Fase 5, a confirmar) | Toda exportação, pseudonimizada ou identificada, entra na auditoria com o formato, as opções, o número de formulários e os filtros; nos arquivos de texto, um texto que comece com `=`, `+`, `-` ou `@` ganha uma tabulação na frente, dentro das aspas, para não virar fórmula (OWASP) |
+| D57 | Mídias na exportação (Fase 5, a confirmar) | A planilha "Mídias" traz o link da página do formulário na plataforma, que exige entrar e ter acesso, e não um link temporário do arquivo, como previa a seção 6.5.5: quem receber a planilha não abre as fotos sem acesso |
+| D58 | Códigos de valores ausentes (Fase 5, a confirmar; conclui a D32) | Ajustáveis pela coordenação por pesquisa, mesmo depois de encerrada a coleta; o servidor recusa um código numérico que possa ser resposta válida (valor de opção ou dentro do mínimo e do máximo de uma pergunta); a mudança entra na auditoria |
 
 ### 2.3 Premissas adotadas (confirmar ou corrigir na revisão)
 
@@ -1213,9 +1223,11 @@ Todas sob `/api/v1`, com autenticação por token, exceto as indicadas.
 | `POST /pesquisas/{id}/copias`; `POST /pesquisas/{id}/copias/{copia}/importar` | Enviar e importar a cópia de segurança |
 | `PUT /pesquisas/{id}/ajustes` | Ajustes da coleta (limite de pendências, lembrete da cópia, cota de vídeo) |
 | `GET /pesquisas/{id}/monitoramento[?municipio=c]`; `GET /pesquisas/{id}/monitoramento/pontos[?municipio=c]` | Indicadores (geral, por município, por pessoa, evolução diária e sinais de qualidade); pontos em GeoJSON |
-| `POST /pesquisas/{id}/analises`; `GET /pesquisas/{id}/analises/{analise}/script` | Executar análise; ver o script correspondente |
-| `POST /pesquisas/{id}/graficos` | Gerar gráfico (SVG ou PNG) |
-| `POST /pesquisas/{id}/exportacoes`; `POST /pesquisas/{id}/relatorios` | Exportar dados; gerar relatório em PDF |
+| `GET /pesquisas/{id}/analise` | O que a tela de análise precisa: variáveis já tratadas, técnicas, gráficos, filtros possíveis e códigos de ausentes |
+| `POST /pesquisas/{id}/analises`; `POST /pesquisas/{id}/analises/script` | Executar análise; gerar o script correspondente (o pedido vai no corpo; nada fica guardado, D52) |
+| `POST /pesquisas/{id}/graficos` | Gerar gráfico (SVG ou PNG), com a tabela de dados |
+| `POST /pesquisas/{id}/exportacoes`; `POST /pesquisas/{id}/relatorios` | Exportar dados; gerar relatório em PDF, refazendo cada item no servidor |
+| `PUT /pesquisas/{id}/ausentes` | Códigos de valores ausentes da pesquisa (coordenação) |
 
 ---
 

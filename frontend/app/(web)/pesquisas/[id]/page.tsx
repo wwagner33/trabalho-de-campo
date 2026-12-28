@@ -282,6 +282,20 @@ export default function PaginaPesquisa() {
         </Cartao>
       )}
 
+      {p.papel !== "campo" && p.formulario.versao && (
+        <Cartao titulo="Análise e exportação">
+          <p>Estatísticas, gráficos, relatório em PDF e dados para outras ferramentas, com os dados pessoais protegidos.</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href={`/pesquisas/${id}/analise`} className={ESTILO_BOTAO.primario}>
+              Analisar
+            </Link>
+            <Link href={`/pesquisas/${id}/exportar`} className={ESTILO_BOTAO.secundario}>
+              Exportar dados
+            </Link>
+          </div>
+        </Cartao>
+      )}
+
       {coordena && p.situacao !== "arquivada" && (
         <Cartao titulo="Ajustes da coleta">
           <AjustesDaColeta pesquisa={p} aoSalvar={recarregar} />

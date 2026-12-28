@@ -7,6 +7,7 @@ As duas implementações leem os mesmos casos de teste desta pasta e devem dar r
 | `casos-condicoes.json` | `frontend/lib/formulario/condicao.ts` e `backend/app/dominio/condicao.py` |
 | `casos-formulario.json` | validação do formulário e saltos: `frontend/lib/formulario/esquema.ts` e `backend/app/dominio/formulario.py` |
 | `casos-respostas.json` | conferência das respostas: as mesmas implementações (a partir da Fase 3) |
+| `casos-numeros.json` | números dos resultados de análise: `frontend/lib/analise.ts` (tela) e `backend/app/analise/relatorio.py` (PDF), a partir da Fase 5 |
 
 ## Condições ("Exibir somente se")
 

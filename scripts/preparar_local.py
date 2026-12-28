@@ -33,6 +33,8 @@ def principal() -> None:
         "SUPABASE_SECRET_KEY": estado.get("SECRET_KEY") or estado["SERVICE_ROLE_KEY"],
         "DATABASE_URL": estado["DB_URL"],
         "CHAVE_CIFRA_PESQUISAS": base64.urlsafe_b64encode(secrets.token_bytes(32)).decode(),
+        # Fase 5: chave mestra da pseudonimização (HMAC); cada pesquisa deriva a sua.
+        "CHAVE_PSEUDONIMIZACAO": secrets.token_urlsafe(32),
     }
     if ARQUIVO.exists():
         atuais = dict(linha.split("=", 1) for linha in ARQUIVO.read_text(encoding="utf-8").splitlines() if "=" in linha)
@@ -41,7 +43,8 @@ def principal() -> None:
         valores = (
             atuais
             | valores
-            | {"CHAVE_CIFRA_PESQUISAS": atuais.get("CHAVE_CIFRA_PESQUISAS") or valores["CHAVE_CIFRA_PESQUISAS"]}
+            # As chaves locais já gravadas são mantidas: trocá-las tornaria ilegíveis os dados de teste.
+            | {c: atuais.get(c) or valores[c] for c in ("CHAVE_CIFRA_PESQUISAS", "CHAVE_PSEUDONIMIZACAO")}
         )
     ARQUIVO.write_text("".join(f"{k}={v}\n" for k, v in valores.items()), encoding="utf-8")
     print(".env.local gravado.")

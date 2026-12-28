@@ -14,7 +14,14 @@ load_dotenv(Path(__file__).resolve().parents[2] / ".env.local")
 from main import app  # noqa: E402
 
 SENHA = "senha-ficticia-de-teste"
-VARIAVEIS = ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "DATABASE_URL", "CHAVE_CIFRA_PESQUISAS")
+VARIAVEIS = (
+    "SUPABASE_URL",
+    "SUPABASE_PUBLISHABLE_KEY",
+    "SUPABASE_SECRET_KEY",
+    "DATABASE_URL",
+    "CHAVE_CIFRA_PESQUISAS",
+    "CHAVE_PSEUDONIMIZACAO",
+)
 
 
 @pytest.fixture(scope="session")

@@ -165,6 +165,7 @@ def papeis(pesquisadora, admin, fabrica) -> dict[str, Pessoa]:
     }
 
 
+FREQUENCIAS = {"tecnica": "frequencias", "variaveis": ["q01"]}
 NA_PESQUISA = {
     "ver": ("GET", "", None, {"coordenador", "pesquisador", "campo"}),
     "editar dados": ("PATCH", "", dados(), {"coordenador"}),
@@ -199,6 +200,25 @@ NA_PESQUISA = {
     # Fase 4. A equipe de campo vê só o próprio progresso (test_monitoramento.py).
     "ver monitoramento": ("GET", "/monitoramento", None, {"coordenador", "pesquisador", "campo"}),
     "ver pontos do mapa": ("GET", "/monitoramento/pontos", None, {"coordenador", "pesquisador", "campo"}),
+    # Fase 5. A exportação identificada é só da coordenação (test_analise.py confere a auditoria).
+    "preparar análise": ("GET", "/analise", None, {"coordenador", "pesquisador"}),
+    "analisar": ("POST", "/analises", {"pedido": FREQUENCIAS}, {"coordenador", "pesquisador"}),
+    "ver script": ("POST", "/analises/script", {"pedido": FREQUENCIAS}, {"coordenador", "pesquisador"}),
+    "gráfico": (
+        "POST",
+        "/graficos",
+        {"pedido": {"tipo": "barras", "variaveis": ["q01"]}},
+        {"coordenador", "pesquisador"},
+    ),
+    "relatório": ("POST", "/relatorios", {"itens": [{"analise": FREQUENCIAS}]}, {"coordenador", "pesquisador"}),
+    "exportar pseudonimizados": ("POST", "/exportacoes", {}, {"coordenador", "pesquisador"}),
+    "exportar identificados": ("POST", "/exportacoes", {"identificada": True}, {"coordenador"}),
+    "ajustar ausentes": (
+        "PUT",
+        "/ausentes",
+        {"nsa_numero": -77, "sr_numero": -99, "nsa_texto": "NA", "sr_texto": ""},
+        {"coordenador"},
+    ),
 }
 # O que precisa existir antes da ação (feito pela coordenação).
 PREPARO = {
@@ -206,6 +226,18 @@ PREPARO = {
     "ver versão": publicar_formulario,
     "exportar versão": publicar_formulario,
     "iniciar coleta": publicar_formulario,
+    **{
+        acao: publicar_formulario
+        for acao in (
+            "preparar análise",
+            "analisar",
+            "ver script",
+            "gráfico",
+            "relatório",
+            "exportar pseudonimizados",
+            "exportar identificados",
+        )
+    },
 }
 
 
