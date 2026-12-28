@@ -132,7 +132,9 @@ Um teste da API travou uma vez, sem atividade no banco. É a falha intermitente 
 
 ## Para publicar
 
-A publicação junta as Fases 1 a 6. Os passos das fases anteriores continuam valendo (ver `docs/fase-5.md`, "Para publicar"), inclusive a confirmação para aplicar as migrações no projeto remoto e a variável `CHAVE_PSEUDONIMIZACAO`. A Fase 6 não traz migração nova.
+A publicação junta as Fases 1 a 6. Os passos das fases anteriores continuam valendo (ver `docs/fase-5.md`, "Para publicar"), inclusive a variável `CHAVE_PSEUDONIMIZACAO`. A Fase 6 não traz migração nova.
+
+As migrações das Fases 1 a 5 foram aplicadas no projeto remoto em 28/12/2026, com a confirmação do coordenador. Depois de aplicá-las, a conferência encontrou 19 tabelas em `public`, todas com segurança em nível de linha, nenhum acesso de `anon` ou `authenticated` a tabelas, sequências ou funções, e o mesmo esquema do ambiente local.
 
 Depois de publicar:
 
