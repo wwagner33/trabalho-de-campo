@@ -1,6 +1,6 @@
 # Escala de Usabilidade do Sistema (SUS) — versão brasileira
 
-Questionário de 10 afirmações, aplicado a cada participante no fim do piloto, em papel ou num formulário à parte. **Não use a própria plataforma**, para não misturar a avaliação com o objeto avaliado.
+Questionário de 10 afirmações, aplicado a cada participante no fim do piloto, em papel ou num formulário à parte. O questionário do Google Forms criado por [`questionario-google.gs`](questionario-google.gs) já traz a escala, com o mesmo texto. **Não use a própria plataforma**, para não misturar a avaliação com o objeto avaliado.
 
 - **Escala original:** Brooke (1996).
 - **Versão brasileira:** tradução e adaptação transcultural de Lourenço, Carmona e Lopes (2022), com autorização do autor da escala. Validação com 100 estudantes: estrutura de um único fator e alfa de Cronbach de 0,76.
