@@ -5,3 +5,17 @@ numpy==2.4.1
 pandas==3.1.2
 scipy==1.18.1
 matplotlib==3.11.2
+# Fase 1: banco, chamadas ao Supabase Auth, conferência dos tokens e cifra das chaves das pesquisas.
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.11
+httpx2==2.18.2
+pyjwt==2.15.1
+cryptography==51.0.1
+email-validator==2.4.0
+fpdf2==2.9.0
+# Fase 3: formato das respostas conferido com prazo (o padrão é escrito pela coordenação; ver dominio/respostas.py).
+regex==2026.12.28
+# Fuso America/Fortaleza em qualquer servidor (o Linux da Vercel pode não trazer a base de fusos).
+tzdata==2026.6
+# Fase 5: planilha XLSX da exportação (Python puro; fórmulas, links e números em texto desligados).
+XlsxWriter==3.3.7

@@ -1,0 +1,47 @@
+name: Auditoria semanal das dependências
+
+# Repete toda semana a auditoria que a integração contínua faz a cada envio. Uma vulnerabilidade publicada depois do
+# último envio aparece aqui, e o GitHub avisa por e-mail quando a tarefa falha. Os prazos de correção estão em
+# docs/seguranca.md (ASVS 5.0, 15.1.1 e 15.2.1). A tarefa só lê o repositório e não usa segredos.
+# Atenção: o GitHub desliga as tarefas agendadas de um repositório público depois de 60 dias sem atividade
+# (docs/operacao/copia-do-banco.md).
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # segunda-feira, 4 h em Fortaleza
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Dependências do Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit==2.10.0
+      # Mesma exceção da integração contínua (CVE-2026-137940, Pillow): ver docs/seguranca.md.
+      - run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+
+  node:
+    name: Dependências da interface
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      # O npm audit lê o package-lock.json; não precisa instalar os pacotes.
+      - run: npm audit --omit=dev --audit-level=high

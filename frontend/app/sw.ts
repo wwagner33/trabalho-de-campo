@@ -19,12 +19,18 @@ const apiSemCache: RuntimeCaching = {
   handler: new NetworkOnly(),
 };
 
+// Nem as respostas do serviço de contas (Supabase Auth): trazem dados da pessoa e da sessão.
+const contasSemCache: RuntimeCaching = {
+  matcher: ({ sameOrigin, url }) => !sameOrigin && url.pathname.startsWith("/auth/v1/"),
+  handler: new NetworkOnly(),
+};
+
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
-  runtimeCaching: [apiSemCache, ...defaultCache],
+  runtimeCaching: [apiSemCache, contasSemCache, ...defaultCache],
   fallbacks: {
     entries: [{ url: "/~offline", matcher: ({ request }) => request.destination === "document" }],
   },

@@ -9,13 +9,13 @@ lang: pt-BR
 
 | Item | Valor |
 |---|---|
-| Versão do plano | 0.3 (27/12/2026: coleta mantida na web, com cópia de segurança cifrada e aviso sem internet; D19 a D24) |
-| Data | 27/12/2026 (versão 0.1: 26/12/2026; versão 0.2: 27/12/2026) |
+| Versão do plano | 0.4 (27/12/2026: Fases 1 e 2 executadas no ambiente local; D25 a D32). Versão 0.3: coleta mantida na web, com cópia de segurança cifrada e aviso sem internet; D19 a D24 |
+| Data | 27/12/2026 (versão 0.1: 26/12/2026; versões 0.2 e 0.3: 27/12/2026) |
 | Documento de origem | Definições da "Plataforma Trabalho em Campo" (arquivo de texto anexado) |
 | Alvo | Protótipo para o Ceará (184 municípios), equipe de até 10 pessoas, até 500 formulários por pesquisa |
 | Repositório | `wwagner33/trabalho-de-campo` (GitHub, criado como público em 27/12/2026, embora a premissa P5 previsse privado; transferência para `Projeto-Cientista-Chefe-Terra` ao final) |
 | Publicação | Vercel (<https://trabalho-de-campo-ten.vercel.app>, região `gru1`) + Supabase (projeto `trabalho-de-campo`, região `sa-east-1`) |
-| Situação | Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>, com o logotipo do CCTERRA e o aviso sem internet; aguardando validação nos aparelhos (ver `docs/fase-0.md`) |
+| Situação | Fase 0 publicada em <https://trabalho-de-campo-ten.vercel.app>, com o logotipo do CCTERRA e o aviso sem internet; aguardando validação nos aparelhos (ver `docs/fase-0.md`). Fases 1 e 2 concluídas no ambiente local, a publicar juntas (ver `docs/fase-1.md` e `docs/fase-2.md`) |
 
 **Como ler este documento.** As seções 1 a 4 explicam o que será construído e por quê. As seções 5 a 8 definem como. A seção 9 é o roteiro de execução, fase a fase, com critérios de aceite. A seção 11 lista o que depende do solicitante. A seção 13 indica como devolver o plano para execução.
 
@@ -87,7 +87,7 @@ Demonstrar, com uma pesquisa demonstrativa e uma equipe de até 10 pessoas, que 
 | D13 | Domínio (E4) | Endereço da Vercel |
 | D14 | E-mail (E5) | SMTP próprio da aplicação, desde que as mensagens não caiam como spam; serviço a escolher na Fase 1. Até lá, links de uso único repassados pelo convidante |
 | D15 | Vídeo (E6) | Restrito por pergunta e com cota por pesquisa |
-| D16 | Execução (E7) | Desenvolvimento local no computador do solicitante. A Fase 0 foi construída no ambiente em nuvem do Claude, porque o chat não estava ligado ao computador; o resultado é o mesmo repositório |
+| D16 | Execução (E7) | Desenvolvimento local no computador do solicitante. A Fase 0 foi construída num ambiente em nuvem, sem acesso a esse computador; o resultado é o mesmo repositório |
 | D17 | Aparelhos de teste | 3 aparelhos Android. Sem iPhone/iPad por ora: o código segue compatível com iOS, e a validação em iOS fica pendente (risco R1 aberto para iOS) |
 | D18 | Administrador inicial | wwagner@virtual.ufc.br |
 | D19 | Plataforma da coleta (27/12/2026) | Continua **web** (PWA instalada na tela inicial), sem aplicativo nativo. O Electron foi descartado por gerar apenas aplicativos de computador; o empacotamento nativo (Capacitor com SQLite cifrado) permanece somente como contingência do risco R1 (ADR 0005) |
@@ -96,6 +96,49 @@ Demonstrar, com uma pesquisa demonstrativa e uma equipe de até 10 pessoas, que 
 | D22 | Cifra dos dados no aparelho | Formulários e mídias gravados cifrados (AES-256-GCM, WebCrypto). A chave de dados é protegida por uma chave derivada do PIN e, onde houver suporte, por uma chave obtida da biometria (extensão PRF da WebAuthn). Antecipada da Fase 6 para a Fase 3 |
 | D23 | Gravação durável | Transações com durabilidade estrita para formulários e mídias; pedido de armazenamento persistente; cada formulário só é dado como entregue após a confirmação do servidor |
 | D24 | Par de chaves por pesquisa | Gerado no cadastro da pesquisa (Fase 1). A chave pública segue com a pesquisa baixada para o aparelho; a chave privada fica no servidor, cifrada com um segredo da aplicação |
+| D25 | Criação de pesquisas | O perfil de administração também pode criar pesquisas (confirmado pelo coordenador em 27/12/2026) |
+| D26 | Início da coleta na Fase 1 | Permitido sem formulário publicado, apenas para validar as situações (confirmado pelo coordenador em 27/12/2026); a Fase 2 passa a exigir o formulário |
+| D27 | Linguagem das condições (Fase 2, a confirmar) | Texto curto (`q10 = 1 e q03 >= 18`) guardado como árvore de dados, com as mesmas regras e os mesmos casos em TypeScript e em Python; pergunta sem resposta torna falsa qualquer comparação (ADR 0007) |
+| D28 | Rascunho e versões (Fase 2, a confirmar) | Um rascunho por pesquisa, salvo automaticamente, com número de revisão contra gravações cruzadas; versão publicada imutável, garantida por gatilho no banco; publicação só pela coordenação |
+| D29 | Formulário para a equipe de campo (Fase 2, a confirmar) | Vê apenas as versões publicadas, nunca o rascunho |
+| D30 | Início da coleta (Fase 2, a confirmar) | Exige uma versão publicada do formulário, o que encerra a D26 |
+| D31 | Limites do formulário (Fase 2, a confirmar) | 500 perguntas, 100 seções, 300 opções por pergunta, tamanhos máximos de texto, números de até 15 dígitos, envios de até 2 MiB |
+| D32 | Códigos de valores ausentes (Fase 2, a confirmar) | A configuração por pesquisa da seção 6.2.3 fica para a Fase 5, com a exportação; até lá valem os padrões (`-7`, `-9`, `NSA` e vazio) |
+| D33 | Padrões de projeto | Usados sempre que resolverem um problema concreto (por exemplo: fila serial, voo único, método-modelo, estratégia, repositório, fachada, observador), citados no comentário do módulo ou no ADR (confirmado pelo coordenador em 27/12/2026) |
+| D34 | Cifra local e bloqueio (Fase 3, a confirmar) | Chave de dados aleatória, envolvida pela chave do PIN (PBKDF2-HMAC-SHA-512, 220 mil iterações, conforme a OWASP) e, onde houver, pela da biometria (PRF, HKDF-SHA-256); bloqueio após 5 minutos sem uso; pausa de 30 s após 5 erros de PIN; "Esqueci o PIN" apaga os dados do aparelho (ADR 0008) |
+| D35 | Aparelho habilitado (Fase 3, a confirmar) | Segredo próprio de 256 bits por aparelho, guardado no servidor só como resumo; a revogação, pela pessoa ou pela administração, vale no contato seguinte e pode apagar os dados locais; cada aparelho pertence a uma pessoa |
+| D36 | Sincronização (Fase 3, a confirmar) | Identificadores gerados no aparelho; resposta por item (aceito, já recebido, rejeitado); lotes de até 50 formulários, 20 relatórios e 3,5 MB; o formulário só é "enviado" quando todos os arquivos chegam; envio ao desbloquear, ao voltar a internet, a cada 5 minutos e pelo botão |
+| D37 | Mídias (Fase 3, a confirmar) | Foto em JPEG reduzida a 2.000 px; áudio WebM, MP4, Ogg, MP3 ou AAC; vídeo MP4, WebM ou MOV; limites da especificação conferidos no aparelho e no servidor; cota de vídeo de 200 MB por pesquisa (ajustável); opção de enviar os arquivos só a pedido |
+| D38 | Retificação (Fase 3, a confirmar) | Motivo obrigatório; no aparelho, por quem coletou; na web, até o fim do período, pela coordenação em qualquer envio e pelos demais membros apenas nos próprios; todas as revisões preservadas |
+| D39 | Cópia de segurança (Fase 3, a confirmar) | Formato TDC1 (cabeçalho sem dados pessoais; conteúdo AES-256-GCM; chave RSA-OAEP-SHA-256); importação pela coordenação, pelos pesquisadores ou pela própria pessoa; a autoria das revisões importadas é de quem coletou; lembrete após 20 formulários ou 24 horas (ajustáveis) |
+| D40 | Período e expurgo (Fase 3, a confirmar) | O aplicativo não começa formulário fora do período; passado o prazo de envio (P9), a pesquisa sai do aparelho e os formulários já enviados são apagados com aviso; os não enviados ficam |
+| D41 | Limites no aparelho (Fase 3, a confirmar) | Até 100 itens sem envio no aparelho (o limite é o da pesquisa, ajustável pela coordenação) e 30 MB livres para começar um formulário |
+| D42 | Prova da Fase 0 (Fase 3, a confirmar) | Mantida em `/coleta/teste`, com link na primeira tela do aplicativo, para o reteste dos aparelhos; `/coleta` passa a ser o aplicativo de coleta |
+| D43 | Indicadores do painel (Fase 4, a confirmar) | "Recebido" é o formulário gravado no servidor, e a retificação não conta de novo; percentual = recebidos ÷ meta × 100, com uma casa decimal e sem teto (a meta pode ser ultrapassada); o geral é a soma dos recebidos sobre a soma das metas; dias contados no fuso de Fortaleza (ADR 0009) |
+| D44 | Ponto fora do município (Fase 4, a confirmar) | Sinalizado quando o ponto está a mais de 250 m do município informado, ou a mais do que a precisão declarada pelo GPS, o que for maior, por causa da simplificação da malha intermediária do IBGE |
+| D45 | Hora divergente (Fase 4, a confirmar) | Diferença de mais de 10 minutos entre o relógio do aparelho, enviado com cada lote, e o do servidor; ou finalização mais de 10 minutos depois do recebimento |
+| D46 | Pendências do aparelho (Fase 4, a confirmar) | Informadas pelo aplicativo a cada sincronização, por pesquisa (formulários e relatórios à espera); o painel mostra a soma dos aparelhos não revogados com a hora da informação |
+| D47 | Quem vê o monitoramento (Fase 4, a confirmar) | Coordenação e pesquisadores veem a pesquisa inteira; a equipe de campo vê só o próprio progresso, inclusive no mapa e na tabela de pessoas |
+| D48 | Mapa do monitoramento (Fase 4, a confirmar) | Fundo do OpenStreetMap só na web da coordenação, dentro da política de uso da OSMF, que veda o uso sem internet; pontos agrupados (raio de 56 px) e desenhados em canvas; fluidez aceita quando, com a CPU 4 vezes mais lenta, nenhuma tarefa da página passa de 200 ms ao mover o mapa com 500 pontos |
+| D49 | Quem analisa e exporta (Fase 5, a confirmar) | Coordenação e pesquisadores da pesquisa analisam e fazem a exportação pseudonimizada; a equipe de campo não tem acesso à análise; a exportação identificada e o ajuste dos códigos de ausentes são só da coordenação (ADR 0010) |
+| D50 | Código da pseudonimização (Fase 5, a confirmar) | Os 16 primeiros caracteres hexadecimais do HMAC-SHA-256; chave da pesquisa derivada por HKDF-SHA-256 da chave mestra `CHAVE_PSEUDONIMIZACAO`, com o identificador da pesquisa no contexto; valor normalizado antes (NFKC, espaços, minúsculas; só os dígitos quando o valor tem apenas dígitos e pontuação, como um CPF) |
+| D51 | Generalização, coordenadas e comentário (Fase 5, a confirmar) | Números em faixas de 10 e datas reduzidas ao ano; na exportação pseudonimizada, as coordenadas saem trocadas pelo município (padrão), arredondadas para duas casas ou removidas, e as exatas só na identificada; o comentário livre do coletor sai da pseudonimizada; variáveis com código não entram nas análises |
+| D52 | Sessão de análise sem estado no servidor (Fase 5, a confirmar) | A lista de análises fica no navegador (`sessionStorage`); o relatório em PDF e o script refazem os cálculos a partir dos pedidos; cada item do relatório leva os próprios filtros; até 30 itens por relatório |
+| D53 | Conjunto de dados (Fase 5, a confirmar) | Revisão mais recente de cada formulário; pergunta que não existia na versão respondida conta como "Não se aplica"; escala com os pontos rotulados nas pontas, numérica mesmo na exportação com rótulos; até 50 mil formulários por pedido e 4 MB por resposta |
+| D54 | Técnicas (Fase 5, a confirmar) | Qui-quadrado sem a correção de Yates, com o teste exato de Fisher nas tabelas 2 × 2 e aviso quando mais de 20% das esperadas ficam abaixo de 5; tamanhos de efeito: V de Cramér, *d* de Cohen, correlação bisserial de postos, η² e ε²; sem moda quando nenhum valor se repete |
+| D55 | Números e gráficos (Fase 5, a confirmar) | Mesmo arredondamento na tela e no PDF (empate para longe do zero, sobre o valor binário exato); gráficos gerados no servidor com Matplotlib, em SVG na tela e em PNG no relatório, sempre com a tabela; setores com no máximo seis fatias ("Outras" agrupa o resto) |
+| D56 | Exportação e auditoria (Fase 5, a confirmar) | Toda exportação, pseudonimizada ou identificada, entra na auditoria com o formato, as opções, o número de formulários e os filtros; nos arquivos de texto, um texto que comece com `=`, `+`, `-` ou `@` ganha uma tabulação na frente, dentro das aspas, para não virar fórmula (OWASP) |
+| D57 | Mídias na exportação (Fase 5, a confirmar) | A planilha "Mídias" traz o link da página do formulário na plataforma, que exige entrar e ter acesso, e não um link temporário do arquivo, como previa a seção 6.5.5: quem receber a planilha não abre as fotos sem acesso |
+| D58 | Códigos de valores ausentes (Fase 5, a confirmar; conclui a D32) | Ajustáveis pela coordenação por pesquisa, mesmo depois de encerrada a coleta; o servidor recusa um código numérico que possa ser resposta válida (valor de opção ou dentro do mínimo e do máximo de uma pergunta); a mudança entra na auditoria |
+| D59 | Política de conteúdo (Fase 6, a confirmar) | CSP sem *nonce*, com `'unsafe-inline'` só em scripts e estilos, porque o *nonce* obrigaria a gerar cada página a cada pedido e a coleta deixaria de abrir sem internet; demais diretivas restritas (`object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`); a API com `default-src 'none'`; HSTS de dois anos (ADR 0011) |
+| D60 | Cópia do banco (Fase 6, a confirmar) | Semanal, no GitHub Actions, com papéis, esquema e dados, cifrada com o age; só a chave pública no GitHub e a privada em dois lugares desconectados; artefato guardado por 90 dias; a restauração revoga de novo os privilégios dos papéis públicos e confere a segurança em nível de linha. Não leva as mídias do Storage, as configurações do serviço de contas nem as variáveis da Vercel |
+| D61 | Projeto sempre ativo (Fase 6, a confirmar) | Consulta diária ao banco pelo GitHub Actions; as duas tarefas só rodam com a variável `TAREFAS_DO_BANCO=ligadas` e usam o *pooler* em modo sessão, com `sslmode=require` |
+| D62 | Desvio na primeira carga da coleta (Fase 6, a confirmar) | Meta de 3 s não atingida na medição local com 4G lento e CPU 4 vezes mais lenta (3,66 s até a tela responder; LCP de 1,67 s). Aceito, com o teste de guarda em 4 s; a medida será refeita num celular de verdade, na Vercel, que comprime com Brotli |
+| D63 | Senhas e troca de senha (Fase 6, a confirmar) | Pelo menos 10 caracteres (o ASVS recomenda 15; a equipe digita no celular), até 72 bytes, sem regras de composição, diferente do e-mail e fora das 9.126 senhas mais usadas; a própria pessoa troca a senha informando a atual, e todas as sessões terminam, inclusive as dos aparelhos de coleta; 5 recusas da senha atual em 15 minutos suspendem a troca; ao sair, a aba esquece as análises |
+| D64 | Mídias e links temporários (Fase 6, a confirmar) | O servidor confere o tipo declarado e o tamanho, não os primeiros bytes do arquivo, porque nunca abre as mídias (ASVS 5.2.2, com justificativa); os links temporários do Storage, com a assinatura no endereço, valem 10 minutos para um arquivo ou uma vez no envio (ASVS 14.2.1, com justificativa) |
+| D65 | Rotas sem sessão (Fase 6, a confirmar) | Só saúde, configuração pública, links de uso único, situação do aparelho e `/diagnostico/partida`; `/diagnostico/bibliotecas` só para a administração; a documentação da API continua pública |
+| D66 | Prazos de correção de dependências (Fase 6, a confirmar) | Produção: crítica em 2 dias úteis, alta em 7 dias, moderada em 30; baixa e dependências só de build na revisão seguinte, até 90 dias; sem correção publicada, avaliação em 7 dias e exceção registrada se o trecho não for alcançável; auditoria a cada envio e toda semana |
+| D67 | Método das medições de desempenho (Fase 6, a confirmar) | Perfis do Lighthouse: 4G lento (562,5 ms de latência, 1,47 Mbit/s, CPU 4 vezes mais lenta) para o celular e banda larga para o computador (GOOGLE, 2026b); digitação a uma tecla a cada 150 ms; salvamento medido do pedido até a gravação cifrada; limiares "bons" dos indicadores essenciais da web no percentil 75 |
 
 ### 2.3 Premissas adotadas (confirmar ou corrigir na revisão)
 
@@ -781,7 +824,7 @@ Metas definidas para este protótipo (a medir na Fase 6):
 | Abertura da Coleta já instalada, sem rede | Até 1 s |
 | Primeira carga da Coleta em rede 4G, aparelho intermediário | Até 3 s |
 | Troca de pergunta e salvamento automático | Imperceptíveis (menos de 100 ms) |
-| Páginas web | Limiares "bons" dos indicadores essenciais da web: LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1 (GOOGLE, 2026) |
+| Páginas web | Limiares "bons" dos indicadores essenciais da web: LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1 (GOOGLE, 2026a) |
 | API em operação normal | 95% das respostas em até 500 ms |
 | Partida a frio da API | Até 3 s |
 | Análise descritiva de 500 formulários × 100 variáveis | Até 5 s |
@@ -1107,7 +1150,7 @@ Ainda em 27/12/2026, depois de comparar a PWA com Electron e com aplicativos nat
 1. **Revise o documento.** Correções podem ser feitas diretamente no arquivo, nas tabelas de premissas (2.3) e de decisões em aberto (11.3), ou anotadas na lista abaixo.
 2. **Preencha a lista de autorização** e envie o arquivo de volta.
 3. **Peça a execução fase por fase**, por exemplo: *"Execute a Fase 0 do plano anexo."* Ao final de cada fase, o executor entrega o endereço da prévia, o resultado dos critérios de aceite e as pendências encontradas; a fase seguinte começa depois da sua validação.
-4. **No Claude Code**: coloque este arquivo em `docs/plano-desenvolvimento.md` no repositório e peça *"Execute a Fase N de docs/plano-desenvolvimento.md"*. O plano passa a acompanhar o código, e cada alteração dele fica registrada no histórico do Git.
+4. **No repositório**: o plano fica em `docs/plano-desenvolvimento.md`, e cada fase é pedida pelo número (*"Execute a Fase N de docs/plano-desenvolvimento.md"*). O plano passa a acompanhar o código, e cada alteração dele fica registrada no histórico do Git.
 
 ```text
 LISTA DE AUTORIZAÇÃO (marque com x)
@@ -1168,23 +1211,32 @@ Todas sob `/api/v1`, com autenticação por token, exceto as indicadas.
 | Método e rota | Finalidade |
 |---|---|
 | `GET /saude` | Verificação de funcionamento (sem autenticação) |
-| `POST /convites`; `POST /convites/{codigo}/aceitar` | Convidar; aceitar o convite e definir a senha (o aceite dispensa autenticação) |
+| `POST /convites`; `POST /acesso/consultar`; `POST /acesso/definir-senha` | Convidar; conferir o link e definir a senha (estas duas dispensam autenticação; o código vai no corpo, para não ficar nos registros de acesso) |
 | `GET /eu`; `POST /eu/solicitacao-perfil` | Dados do usuário; pedir perfil de pesquisador |
 | `GET, PATCH /admin/usuarios`, `/admin/solicitacoes`, `/admin/configuracao` | Administração |
 | `GET /municipios` | Lista dos 184 municípios do Ceará |
 | `GET, POST /pesquisas`; `GET, PATCH /pesquisas/{id}` | Listar, criar, ver e editar pesquisas |
-| `PUT /pesquisas/{id}/municipios`; `GET, POST, DELETE /pesquisas/{id}/membros` | Localidades, metas e equipe |
-| `GET, PUT /pesquisas/{id}/formulario`; `POST /pesquisas/{id}/formulario/publicar` | Rascunho e publicação do formulário |
-| `POST /formularios/importar`; `GET /pesquisas/{id}/formulario/exportar?formato=md\|pdf` | Markdown e PDF |
-| `POST /coleta/dispositivos`; `DELETE /coleta/dispositivos/{id}` | Habilitar e revogar aparelho |
+| `PUT /pesquisas/{id}/municipios`; `POST, PATCH, DELETE /pesquisas/{id}/membros`; `POST /pesquisas/{id}/situacao` | Localidades, metas, equipe e situação |
+| `GET, PUT /pesquisas/{id}/formulario`; `POST /pesquisas/{id}/formulario/publicar` | Rascunho (com número de revisão) e publicação do formulário |
+| `GET /pesquisas/{id}/formulario/versoes/{n}` | Versão publicada, imutável |
+| `POST /formularios/importar`; `GET /pesquisas/{id}/formulario/exportar?formato=md\|pdf[&versao=n]` | Markdown e PDF, do rascunho ou de uma versão |
+| `POST, GET /coleta/dispositivos`; `DELETE /coleta/dispositivos/{id}[?apagar=true]`; `GET /admin/usuarios/{id}/dispositivos` | Habilitar, listar e revogar aparelhos |
+| `POST /coleta/aparelho/situacao` | O aparelho confere se foi revogado (sem sessão; identificador e segredo no corpo) |
+| `POST /coleta/aparelho/pendencias` | O aparelho informa quantos formulários e relatórios de cada pesquisa ainda esperam envio |
 | `GET /coleta/pesquisas` | Pacote das pesquisas a baixar para uso offline |
-| `POST /coleta/sincronizar` | Lote de formulários e revisões (idempotente) |
-| `POST /coleta/midias/autorizar`; `POST /coleta/midias/{id}/confirmar` | URL assinada e confirmação do envio de mídia |
-| `POST /pesquisas/{id}/relatorios-campo` | Relatório de campo |
-| `GET /pesquisas/{id}/monitoramento`; `GET /pesquisas/{id}/monitoramento/pontos` | Indicadores; pontos em GeoJSON |
-| `POST /pesquisas/{id}/analises`; `GET /pesquisas/{id}/analises/{analise}/script` | Executar análise; ver o script correspondente |
-| `POST /pesquisas/{id}/graficos` | Gerar gráfico (SVG ou PNG) |
-| `POST /pesquisas/{id}/exportacoes`; `POST /pesquisas/{id}/relatorios` | Exportar dados; gerar relatório em PDF |
+| `POST /coleta/sincronizar` | Lote de formulários, revisões e relatórios de campo (idempotente) |
+| `POST /coleta/midias/{id}/autorizar`; `POST /coleta/midias/{id}/confirmar` | URL assinada e confirmação do envio de mídia |
+| `GET /pesquisas/{id}/relatorios-campo` | Relatórios de campo recebidos (o envio segue com a sincronização) |
+| `GET /pesquisas/{id}/envios`; `GET /pesquisas/{id}/envios/{envio}[?revisao=n]`; `POST /pesquisas/{id}/envios/{envio}/revisoes` | Formulários recebidos, histórico e retificação na web |
+| `GET /pesquisas/{id}/midias/{midia}` | Link temporário para abrir uma foto, um áudio, um vídeo ou um anexo |
+| `POST /pesquisas/{id}/copias`; `POST /pesquisas/{id}/copias/{copia}/importar` | Enviar e importar a cópia de segurança |
+| `PUT /pesquisas/{id}/ajustes` | Ajustes da coleta (limite de pendências, lembrete da cópia, cota de vídeo) |
+| `GET /pesquisas/{id}/monitoramento[?municipio=c]`; `GET /pesquisas/{id}/monitoramento/pontos[?municipio=c]` | Indicadores (geral, por município, por pessoa, evolução diária e sinais de qualidade); pontos em GeoJSON |
+| `GET /pesquisas/{id}/analise` | O que a tela de análise precisa: variáveis já tratadas, técnicas, gráficos, filtros possíveis e códigos de ausentes |
+| `POST /pesquisas/{id}/analises`; `POST /pesquisas/{id}/analises/script` | Executar análise; gerar o script correspondente (o pedido vai no corpo; nada fica guardado, D52) |
+| `POST /pesquisas/{id}/graficos` | Gerar gráfico (SVG ou PNG), com a tabela de dados |
+| `POST /pesquisas/{id}/exportacoes`; `POST /pesquisas/{id}/relatorios` | Exportar dados; gerar relatório em PDF, refazendo cada item no servidor |
+| `PUT /pesquisas/{id}/ausentes` | Códigos de valores ausentes da pesquisa (coordenação) |
 
 ---
 
@@ -1222,7 +1274,9 @@ ESRI. **ArcGIS Survey123: general FAQ**. 2026a. Disponível em: <https://doc.arc
 
 ESRI. **XLSForm essentials**. 2026b. Disponível em: <https://doc.esri.com/en/arcgis-survey123/latest/create/main/xlsformessentials.html>.
 
-GOOGLE. **Web Vitals**. web.dev, 2026. Disponível em: <https://web.dev/articles/vitals>.
+GOOGLE. **Web Vitals**. web.dev, 2026a. Disponível em: <https://web.dev/articles/vitals>.
+
+GOOGLE. **Network throttling and CPU throttling** (Lighthouse, `docs/throttling.md`). GitHub, 2026b. Disponível em: <https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md>.
 
 HARRIS, P. A. et al. Research electronic data capture (REDCap): a metadata-driven methodology and workflow process for providing translational research informatics support. **Journal of Biomedical Informatics**, v. 42, n. 2, p. 377-381, 2009. DOI: 10.1016/j.jbi.2008.08.010.
 

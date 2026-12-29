@@ -39,3 +39,44 @@ h1, h2, h3, button, .rotulo { font-family: var(--font-sans); }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* Monitoramento (ADR 0009). O mapa tem o próprio contexto de empilhamento: as camadas do Leaflet não passam por
+   cima do cabeçalho. Agrupamento: tinta escura com anel branco de 2 px e o número por escrito. Ponto com sinal de
+   qualidade: cor de estado "sério" com o "!" por escrito, nunca só a cor. */
+.mapa-monitoramento {
+  isolation: isolate;
+}
+.mapa-grupo,
+.mapa-sinal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 2px #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+.mapa-grupo {
+  background: #191919;
+  color: #ffffff;
+  font-size: 0.875rem;
+}
+/* Texto escuro: o branco sobre este laranja teria 2,5:1; o quase-preto tem 7,1:1 (WCAG 2.2, 1.4.3). */
+.mapa-sinal {
+  background: #f18a59;
+  color: #191919;
+  font-size: 0.875rem;
+}
+/* Selo do agrupamento que contém formulários com sinal de qualidade. */
+.mapa-grupo {
+  position: relative;
+}
+.mapa-grupo-sinal {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 16px;
+  height: 16px;
+  font-size: 0.6875rem;
+}

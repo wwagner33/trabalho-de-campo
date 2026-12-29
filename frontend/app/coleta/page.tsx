@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import AppColeta from "@/components/coleta/AppColeta";
+import Coleta from "@/components/coleta/app/Coleta";
 
 export const metadata: Metadata = { title: "Coleta em campo" };
 
@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: "Coleta em campo" };
 export const dynamic = "force-static";
 
 export default function PaginaColeta() {
-  return <AppColeta />;
+  return <Coleta />;
 }

@@ -55,9 +55,9 @@ export function ControleTamanhoLetra({ claro = false }: { claro?: boolean }) {
   const atual = useSyncExternalStore(assinar, ler, () => "normal" as Tamanho);
 
   const opcoes: { t: Tamanho; rotulo: string; nome: string }[] = [
-    { t: "menor", rotulo: "A−", nome: "Diminuir letra" },
-    { t: "normal", rotulo: "A", nome: "Letra normal" },
-    { t: "maior", rotulo: "A+", nome: "Aumentar letra" },
+    { t: "menor", rotulo: "A−", nome: "A−, diminuir letra" },
+    { t: "normal", rotulo: "A", nome: "A, letra normal" },
+    { t: "maior", rotulo: "A+", nome: "A+, aumentar letra" },
   ];
 
   return (

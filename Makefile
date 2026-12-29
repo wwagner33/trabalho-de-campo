@@ -1,12 +1,17 @@
 # Atalhos de desenvolvimento local (Linux/macOS). Requer Node.js 22 e Python 3.12.
-.PHONY: instalar api web testar e2e construir medir
+.PHONY: instalar banco api web testar e2e construir medir
 
 instalar:
 	cd frontend && npm ci
 	python3 -m venv .venv && . .venv/bin/activate && pip install -r backend/requirements-dev.txt
 
+# Sobe o Supabase local (Docker), grava .env.local e carrega os municípios.
+banco:
+	npx --yes supabase@3.8.0 start
+	. .venv/bin/activate && python scripts/preparar_local.py
+
 api:
-	. .venv/bin/activate && cd backend && uvicorn main:app --reload --port 8000
+	. .venv/bin/activate && cd backend && uvicorn main:app --reload --port 8000 --env-file ../.env.local
 
 web:
 	cd frontend && API_LOCAL_URL=http://127.0.0.1:8000 npm run dev

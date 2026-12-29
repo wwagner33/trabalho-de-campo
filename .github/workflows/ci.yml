@@ -2,7 +2,7 @@ name: Integração contínua
 
 on:
   push:
-    branches: [main]
+    branches: [main, "fase-*"]
   pull_request:
 
 permissions:
@@ -29,6 +29,11 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
+      # Supabase local só com banco, contas, arquivos (Storage) e porta de entrada; chaves e municípios por preparar_local.py.
+      - run: npx --yes supabase@3.8.0 start -x realtime,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
+        working-directory: .
+      - run: python scripts/preparar_local.py
+        working-directory: .
       - run: pytest -q
       # CVE-2026-137940 (Pillow, dependência indireta do Matplotlib): sem correção publicada;
       # afeta ImageMath com imagens TIFF não confiáveis, recurso que a plataforma não usa. Ver docs/seguranca.md.
@@ -57,7 +62,7 @@ jobs:
           API_LOCAL_URL: http://127.0.0.1:8000
 
   ponta-a-ponta:
-    name: Ponta a ponta (sem internet)
+    name: Ponta a ponta
     runs-on: ubuntu-latest
     needs: [api, web]
     steps:
@@ -75,6 +80,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: pip install -r backend/requirements-dev.txt
+      # Supabase local só com banco, contas, arquivos (Storage) e porta de entrada; chaves e municípios por preparar_local.py.
+      - run: npx --yes supabase@3.8.0 start -x realtime,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
+        working-directory: .
+      - run: python scripts/preparar_local.py
+        working-directory: .
       - run: npm ci
         working-directory: frontend
       - run: npx playwright install --with-deps chromium

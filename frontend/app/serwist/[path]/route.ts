@@ -12,6 +12,7 @@ const revision = revisaoAtual();
 export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } = createSerwistRoute({
   additionalPrecacheEntries: [
     { url: "/coleta", revision },
+    { url: "/coleta/teste", revision },
     { url: "/~offline", revision },
   ],
   // Padrão do Serwist acrescido das fontes (woff2), para a letra Montserrat também funcionar sem internet.
