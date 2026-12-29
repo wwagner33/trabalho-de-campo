@@ -136,6 +136,8 @@ A publicação junta as Fases 1 a 6. Os passos das fases anteriores continuam va
 
 As migrações das Fases 1 a 5 foram aplicadas no projeto remoto em 28/12/2026, com a confirmação do coordenador. Depois de aplicá-las, a conferência encontrou 19 tabelas em `public`, todas com segurança em nível de linha, nenhum acesso de `anon` ou `authenticated` a tabelas, sequências ou funções, e o mesmo esquema do ambiente local.
 
+Os 184 municípios foram carregados no projeto remoto em 29/12/2026, a partir de `supabase/dados/municipios-ce.geojson` e com o mesmo comando de `scripts/carregar_municipios.py`. O banco baixou o arquivo do repositório (commit `da64d2d`) com a extensão `http`, que ficou instalada só durante a carga. Antes de gravar, conferiu a impressão MD5 do arquivo. Códigos, nomes e geometrias ficaram idênticos aos do banco local, byte a byte.
+
 Depois de publicar:
 
 1. Repita a conferência dos cabeçalhos ([`asvs-nivel1.md`](asvs-nivel1.md), última seção).
