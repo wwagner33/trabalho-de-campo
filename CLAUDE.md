@@ -53,3 +53,4 @@ Leia este arquivo antes de qualquer tarefa. Ele resume o estado do projeto em 28
 6. Cada nova decisão vira uma linha D## no plano (seção 2.2) e, se for de arquitetura, um ADR. Relatórios de fase em `docs/fase-N.md`.
 7. Uma fase só começa depois de o coordenador validar a anterior; a Fase 1 pode avançar em paralelo ao reteste dos aparelhos, pois não depende dele.
 8. Usar padrões de projeto sempre que resolverem um problema concreto (fila serial, voo único, método-modelo, estratégia, repositório, fachada, observador etc.), citando-os no comentário do módulo ou no ADR (D33).
+9. Não registrar o uso de IA em nada que vá para o repositório ou para o GitHub: mensagens de commit (sem a linha `Co-Authored-By`), descrições de *pull request* (sem rodapé de ferramenta), comentários de código e documentos (pedido do coordenador em 29/12/2026).

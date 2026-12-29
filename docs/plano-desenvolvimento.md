@@ -87,7 +87,7 @@ Demonstrar, com uma pesquisa demonstrativa e uma equipe de até 10 pessoas, que 
 | D13 | Domínio (E4) | Endereço da Vercel |
 | D14 | E-mail (E5) | SMTP próprio da aplicação, desde que as mensagens não caiam como spam; serviço a escolher na Fase 1. Até lá, links de uso único repassados pelo convidante |
 | D15 | Vídeo (E6) | Restrito por pergunta e com cota por pesquisa |
-| D16 | Execução (E7) | Desenvolvimento local no computador do solicitante. A Fase 0 foi construída no ambiente em nuvem do Claude, porque o chat não estava ligado ao computador; o resultado é o mesmo repositório |
+| D16 | Execução (E7) | Desenvolvimento local no computador do solicitante. A Fase 0 foi construída num ambiente em nuvem, sem acesso a esse computador; o resultado é o mesmo repositório |
 | D17 | Aparelhos de teste | 3 aparelhos Android. Sem iPhone/iPad por ora: o código segue compatível com iOS, e a validação em iOS fica pendente (risco R1 aberto para iOS) |
 | D18 | Administrador inicial | wwagner@virtual.ufc.br |
 | D19 | Plataforma da coleta (27/12/2026) | Continua **web** (PWA instalada na tela inicial), sem aplicativo nativo. O Electron foi descartado por gerar apenas aplicativos de computador; o empacotamento nativo (Capacitor com SQLite cifrado) permanece somente como contingência do risco R1 (ADR 0005) |
@@ -1150,7 +1150,7 @@ Ainda em 27/12/2026, depois de comparar a PWA com Electron e com aplicativos nat
 1. **Revise o documento.** Correções podem ser feitas diretamente no arquivo, nas tabelas de premissas (2.3) e de decisões em aberto (11.3), ou anotadas na lista abaixo.
 2. **Preencha a lista de autorização** e envie o arquivo de volta.
 3. **Peça a execução fase por fase**, por exemplo: *"Execute a Fase 0 do plano anexo."* Ao final de cada fase, o executor entrega o endereço da prévia, o resultado dos critérios de aceite e as pendências encontradas; a fase seguinte começa depois da sua validação.
-4. **No Claude Code**: coloque este arquivo em `docs/plano-desenvolvimento.md` no repositório e peça *"Execute a Fase N de docs/plano-desenvolvimento.md"*. O plano passa a acompanhar o código, e cada alteração dele fica registrada no histórico do Git.
+4. **No repositório**: o plano fica em `docs/plano-desenvolvimento.md`, e cada fase é pedida pelo número (*"Execute a Fase N de docs/plano-desenvolvimento.md"*). O plano passa a acompanhar o código, e cada alteração dele fica registrada no histórico do Git.
 
 ```text
 LISTA DE AUTORIZAÇÃO (marque com x)
